@@ -135,67 +135,53 @@ The app and API do not have to use PHP's built-in server:
 
 ## 4. GitHub Pages public URL (UI) + HTTPS tunnel (full working system)
 
-GitHub Pages can host the **UI only** (static). PHP + MySQL cannot run on GitHub Pages.
-To make it fully work online, use the same pattern as POS: **GitHub Pages frontend + local PHP API exposed by an HTTPS tunnel**.
+GitHub Pages hosts the **UI only** (static files). PHP + MySQL cannot run there.
+For a working public system, use: **GitHub Pages frontend + local PHP API exposed by an HTTPS tunnel**.
 
-### Publish (one-time)
-`powershell
-cd "C:\Users\welbert\OneDrive\Desktop\HRMS - Hardened"
-git branch -M main
-git remote add origin https://github.com/<YOUR-USER>/hrms-system.git
-git push -u origin main
-`
-Then in GitHub repo: **Settings -> Pages -> Build and deployment -> Source: GitHub Actions**.
-The workflow .github/workflows/deploy-pages.yml deploys HRMS-System/app.
+### Published site
 
-Your public UI URL will be:
-https://<YOUR-USER>.github.io/hrms-system/
+- Repo: https://github.com/welbert23/hrms-system
+- Public UI: https://welbert23.github.io/hrms-system/
+- Deploy workflow: .github/workflows/deploy-pages.yml (Settings -> Pages -> Source: GitHub Actions)
 
-### Make it fully functional (API)
-1. Run locally: START-HRMS.bat (API at http://127.0.0.1:8070/api.php).
-2. Expose API with HTTPS tunnel (example Cloudflare):
-   `at
-   cloudflared tunnel --url http://127.0.0.1:8070
+### Make it fully functional (API tunnel)
+
+1. Start the local API + tunnel:
+   `powershell
+   powershell -ExecutionPolicy Bypass -File HRMS-Server\tools\start-live.ps1
    `
-3. Open:
-   https://<YOUR-USER>.github.io/hrms-system/?api=https://<YOUR-TUNNEL>/api.php
+   This starts MySQL (if needed), a loopback-only router on port 8787 that exposes
+   **only** /api.php and /healthz, and a Cloudflare quick tunnel. It writes the
+   current API URL to HRMS-Server/api-url.txt.
+2. Open the UI (the tunnel URL is already injected into the deployed index.html):
+   https://welbert23.github.io/hrms-system/
+   Or pass it explicitly: .../?api=https://YOUR-TUNNEL/api.php
+
+### Re-pointing after a tunnel restart
+
+Quick tunnel URLs change whenever the tunnel restarts. Edit the single line in
+HRMS-System/app/index.html:
+
+`html
+<script>window.HRMS_API_URL = window.HRMS_API_URL || 'https://YOUR-TUNNEL/api.php';</script>
+`
+
+then git add -A && git commit -m "Update live API URL" && git push. Pages redeploys automatically.
+Browser visitors that already saved an old ?api= value should clear localStorage
+hrms_api or open with the new ?api= once.
 
 Notes:
 - API CORS/origin allows *.github.io and common HTTPS tunnels (cloudflared/ngrok/loca.lt).
-- The ?api= value is saved in localStorage; pass a new ?api= to change it.
-- Keep the tunnel PC on. Do **not** commit HRMS-Server/config.local.php or ACCOUNTS-LOCAL.txt.
-- For real production, host PHP+MySQL on HTTPS (not a temporary tunnel).
-## 4. Database setup details
+- Keep the tunnel PC on. Stop with HRMS-Server\tools\stop-live.ps1.
+- Do **not** commit HRMS-Server/config.local.php or ACCOUNTS-LOCAL.txt.
+- For real production, host PHP + MySQL on HTTPS instead of a temporary tunnel.
 
-- Database: `hrms_main`
-- App user: `hrms_app` / `5aaf1b15274ec939f767b5a5`
-- Credentials live in `HRMS-Server/config.local.php`
-- `config.local.php` is blocked by `.htaccess` when served through Apache;
-  keep it out of any public repository.
+## 5. Database setup details
 
-Manual import (phpMyAdmin or command line):
-
-```sql
--- run as MySQL root
-SOURCE C:/path/to/HRMS-Server/tools/create-mysql-user.sql;
-SOURCE C:/path/to/HRMS-Server/database.sql;
-```
-
-or:
-
-```bat
-C:\xampp\mysql\bin\mysql.exe -u root < HRMS-Server\tools\create-mysql-user.sql
-C:\xampp\mysql\bin\mysql.exe -u root < HRMS-Server\database.sql
-```
-
-`start-hrms.bat` automatically applies the repeatable migrations for break
-columns, payroll rules and branches. For an existing database, these can also be
-run manually with `tools\migrate-attendance-breaks.sql`,
-`tools\migrate-payroll-rules.sql` and `tools\migrate-branches.sql`.
-
----
-
-## 5. Security model
+- Database: hrms_main
+- App user and token secret live only in HRMS-Server/config.local.php (private, never committed).
+- config.local.php is blocked by .htaccess when served through Apache.
+## 6. Security model
 
 - **Stateless signed tokens** — `base64url(payload).base64url(HMAC-SHA256)`,
   sent as `X-HRMS-Token`. No PHP sessions required.
@@ -220,7 +206,7 @@ keep `config.local.php` private.
 
 ---
 
-## 6. Payroll rules (PH tables)
+## 7. Payroll rules (PH tables)
 
 Basic pay is prorated by the number of days in the cut-off (`monthly rate × days ÷ 30`).
 When a daily rate is set in Settings, the monthly rate is `daily rate × 30`.
@@ -240,7 +226,7 @@ before using this for live payroll.
 
 ---
 
-## 7. Relationship to Horilla
+## 8. Relationship to Horilla
 
 This is a **PHP re-implementation of Horilla's core HRMS flows**, not a
 line-by-line port of Horilla's Django source. The navigation, terminology and
@@ -258,7 +244,7 @@ Those can be added later as new `case` blocks in `api.php` plus new JS modules.
 
 ---
 
-## 8. Troubleshooting
+## 9. Troubleshooting
 
 | Symptom | Fix |
 | --- | --- |
@@ -271,7 +257,7 @@ Those can be added later as new `case` blocks in `api.php` plus new JS modules.
 
 ---
 
-## 9. Documentation
+## 10. Documentation
 
 - `Documentation/SETUP.md` — install, import, run, deploy
 - `Documentation/ARCHITECTURE.md` — folders, request flow, auth
