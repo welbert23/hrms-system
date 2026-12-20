@@ -133,6 +133,38 @@ The app and API do not have to use PHP's built-in server:
 
 ---
 
+## 4. GitHub Pages public URL (UI) + HTTPS tunnel (full working system)
+
+GitHub Pages can host the **UI only** (static). PHP + MySQL cannot run on GitHub Pages.
+To make it fully work online, use the same pattern as POS: **GitHub Pages frontend + local PHP API exposed by an HTTPS tunnel**.
+
+### Publish (one-time)
+`powershell
+cd "C:\Users\welbert\OneDrive\Desktop\HRMS - Hardened"
+git branch -M main
+git remote add origin https://github.com/<YOUR-USER>/hrms-system.git
+git push -u origin main
+`
+Then in GitHub repo: **Settings -> Pages -> Build and deployment -> Source: GitHub Actions**.
+The workflow .github/workflows/deploy-pages.yml deploys HRMS-System/app.
+
+Your public UI URL will be:
+https://<YOUR-USER>.github.io/hrms-system/
+
+### Make it fully functional (API)
+1. Run locally: START-HRMS.bat (API at http://127.0.0.1:8070/api.php).
+2. Expose API with HTTPS tunnel (example Cloudflare):
+   `at
+   cloudflared tunnel --url http://127.0.0.1:8070
+   `
+3. Open:
+   https://<YOUR-USER>.github.io/hrms-system/?api=https://<YOUR-TUNNEL>/api.php
+
+Notes:
+- API CORS/origin allows *.github.io and common HTTPS tunnels (cloudflared/ngrok/loca.lt).
+- The ?api= value is saved in localStorage; pass a new ?api= to change it.
+- Keep the tunnel PC on. Do **not** commit HRMS-Server/config.local.php or ACCOUNTS-LOCAL.txt.
+- For real production, host PHP+MySQL on HTTPS (not a temporary tunnel).
 ## 4. Database setup details
 
 - Database: `hrms_main`
