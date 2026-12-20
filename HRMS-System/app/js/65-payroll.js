@@ -26,7 +26,7 @@ async function renderPayroll() {
       </div>
       <div class="table-wrap">
         <table class="table">
-          <thead><tr><th>Period</th><th>Dates</th><th>Status</th><th>Payslips</th><th class="right">Net total</th><th class="actions"></th></tr></thead>
+          <thead><tr><th>Period</th><th>Dates</th><th>Status</th><th class="right">Payslips</th><th class="right">Net total</th><th class="actions"></th></tr></thead>
           <tbody id="payPeriodRows"></tbody>
         </table>
       </div>

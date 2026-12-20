@@ -203,8 +203,8 @@ async function renderRecruitmentTab(box) {
     <div class="split-grid">
       <div>
         <div class="feature-head"><div><b>Job openings</b></div>${hasPermission('employees.edit')?`<button class="btn soft xs" onclick="openJobForm()">Add job</button>`:''}</div>
-        <div class="table-wrap"><table class="table"><thead><tr><th>Title</th><th>Status</th><th>Applicants</th><th class="actions"></th></tr></thead><tbody>
-          ${d.jobs.length?d.jobs.map(j=>`<tr><td><div class="cell-main">${esc(j.title)}</div><div class="cell-sub">${esc(j.department||'-')} ${j.branch? '· '+esc(j.branch):''}</div></td><td>${statusBadge(j.status)}</td><td>${j.applicants||0}</td><td><div class="row-actions">${hasPermission('employees.edit')?`<button class="btn ghost xs" onclick='openJobForm(${JSON.stringify(j)})'>Edit</button><button class="btn ghost xs" onclick="deleteJob('${j.id}')">Delete</button>`:''}</div></td></tr>`).join(''):'<tr><td colspan="4"><div class="table-empty">No job openings.</div></td></tr>'}
+        <div class="table-wrap"><table class="table"><thead><tr><th>Title</th><th>Status</th><th class="right">Applicants</th><th class="actions"></th></tr></thead><tbody>
+          ${d.jobs.length?d.jobs.map(j=>`<tr><td><div class="cell-main">${esc(j.title)}</div><div class="cell-sub">${esc(j.department||'-')} ${j.branch? '· '+esc(j.branch):''}</div></td><td>${statusBadge(j.status)}</td><td class="right mono">${j.applicants||0}</td><td><div class="row-actions">${hasPermission('employees.edit')?`<button class="btn ghost xs" onclick='openJobForm(${JSON.stringify(j)})'>Edit</button><button class="btn ghost xs" onclick="deleteJob('${j.id}')">Delete</button>`:''}</div></td></tr>`).join(''):'<tr><td colspan="4"><div class="table-empty">No job openings.</div></td></tr>'}
         </tbody></table></div>
       </div>
       <div>

@@ -63,7 +63,7 @@ async function loadLeavePane() {
           <button class="btn ghost sm" onclick="exportLeave()">Export CSV</button>
         </div>
         <div class="table-wrap"><table class="table">
-          <thead><tr><th>Employee</th><th>Type</th><th>Dates</th><th>Days</th><th>Reason</th><th>Status</th><th class="actions"></th></tr></thead>
+          <thead><tr><th>Employee</th><th>Type</th><th>Dates</th><th class="right">Days</th><th>Reason</th><th>Status</th><th class="actions"></th></tr></thead>
           <tbody id="leaveRows"></tbody>
         </table></div>`;
       renderLeaveRows(data.rows);
@@ -73,7 +73,7 @@ async function loadLeavePane() {
       const data = await api('leave-types');
       if (!data.rows.length) { pane.innerHTML = emptyBlock('No leave types configured yet.'); return; }
       pane.innerHTML = `<div class="table-wrap"><table class="table">
-        <thead><tr><th>Leave type</th><th>Days per year</th><th>Paid</th><th>Requests</th><th class="actions"></th></tr></thead>
+        <thead><tr><th>Leave type</th><th class="right">Days per year</th><th>Paid</th><th class="right">Requests</th><th class="actions"></th></tr></thead>
         <tbody>${data.rows.map(t => `
           <tr>
             <td><div class="cell-main">${esc(t.name)}</div></td>

@@ -41,7 +41,7 @@ async function loadOrgPane() {
       const data = await api('branches');
       if (!data.rows.length) { pane.innerHTML = emptyBlock('No branches yet. Add your first branch.'); return; }
       pane.innerHTML = `<div class="table-wrap"><table class="table">
-        <thead><tr><th>Branch</th><th>Code</th><th>Employees</th><th>Address</th><th class="actions">Actions</th></tr></thead>
+        <thead><tr><th>Branch</th><th>Code</th><th class="right">Employees</th><th>Address</th><th class="actions">Actions</th></tr></thead>
         <tbody>${data.rows.map(b => `
           <tr>
             <td><div class="cell-main">${esc(b.name)}</div></td>
@@ -59,7 +59,7 @@ async function loadOrgPane() {
       const data = await api('departments');
       if (!data.rows.length) { pane.innerHTML = emptyBlock('No departments yet. Add your first department.'); return; }
       pane.innerHTML = `<div class="table-wrap"><table class="table">
-        <thead><tr><th>Department</th><th>Manager</th><th>Employees</th><th>Positions</th><th>Description</th><th class="actions">Actions</th></tr></thead>
+        <thead><tr><th>Department</th><th>Manager</th><th class="right">Employees</th><th class="right">Positions</th><th>Description</th><th class="actions">Actions</th></tr></thead>
         <tbody>${data.rows.map(d => `
           <tr>
             <td><div class="cell-main">${esc(d.name)}</div></td>
@@ -78,7 +78,7 @@ async function loadOrgPane() {
       const data = await api('positions');
       if (!data.rows.length) { pane.innerHTML = emptyBlock('No positions yet. Add your first position.'); return; }
       pane.innerHTML = `<div class="table-wrap"><table class="table">
-        <thead><tr><th>Position</th><th>Department</th><th>Employees</th><th>Description</th><th class="actions">Actions</th></tr></thead>
+        <thead><tr><th>Position</th><th>Department</th><th class="right">Employees</th><th>Description</th><th class="actions">Actions</th></tr></thead>
         <tbody>${data.rows.map(p => `
           <tr>
             <td><div class="cell-main">${esc(p.title)}</div></td>

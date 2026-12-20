@@ -105,8 +105,8 @@ async function loadReports() {
           <thead><tr><th>Employee</th><th>Code</th><th class="right">Present</th><th class="right">Late</th><th class="right">Absent</th><th class="right">On leave</th></tr></thead>
           <tbody>${data.attendance_by_employee.length ? data.attendance_by_employee.map(r => `
             <tr><td class="cell-main">${esc(r.employee)}</td><td class="muted">${esc(r.emp_code)}</td>
-            <td class="right">${r.present}</td><td class="right">${r.late}</td>
-            <td class="right">${r.absent}</td><td class="right">${r.on_leave}</td></tr>`).join('')
+            <td class="right mono">${r.present}</td><td class="right mono">${r.late}</td>
+            <td class="right mono">${r.absent}</td><td class="right mono">${r.on_leave}</td></tr>`).join('')
             : `<tr><td colspan="6"><div class="table-empty">No attendance in this period.</div></td></tr>`}</tbody>
         </table></div>
       </div>
@@ -128,7 +128,7 @@ async function loadReports() {
             <thead><tr><th>Period</th><th>Status</th><th class="right">Payslips</th><th class="right">Net total</th></tr></thead>
             <tbody>${data.payroll.length ? data.payroll.map(p => `
               <tr><td><div class="cell-main">${esc(p.name)}</div><div class="cell-sub">${fmtDate(p.start_date)} – ${fmtDate(p.end_date)}</div></td>
-              <td>${statusBadge(p.status)}</td><td class="right">${p.payslips}</td>
+              <td>${statusBadge(p.status)}</td><td class="right mono">${p.payslips}</td>
               <td class="right mono">${money(p.net_total)}</td></tr>`).join('')
               : `<tr><td colspan="4"><div class="table-empty">No payroll periods.</div></td></tr>`}</tbody>
           </table></div>
