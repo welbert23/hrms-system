@@ -1,4 +1,4 @@
-﻿# Local secrets and data â€” never commit these
+# Local secrets and data â€” never commit these
 HRMS-Server/config.local.php
 *.log
 logs/
@@ -12,4 +12,5 @@ desktop.ini
 
 # Local account/password notes
 ACCOUNTS-LOCAL.txt
-
+# Local tunnel URL (changes on each restart)
+HRMS-Server/api-url.txt

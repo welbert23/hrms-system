@@ -65,7 +65,7 @@ it drops `hrms_main`, recreates the MySQL user, then re-imports
 'port' => 3306,
 'db'   => 'hrms_main',
 'user' => 'hrms_app',
-'pass' => '5aaf1b15274ec939f767b5a5',
+'pass' => 'YOUR_OWN_DB_PASSWORD',
 'token_secret' => '...',
 'token_ttl'    => 28800, // 8 hours
 ```
