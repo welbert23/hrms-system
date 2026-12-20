@@ -1,8 +1,9 @@
-/* ============================================================
+﻿/* ============================================================
    MODULE: 00-api-url.js
    Where the PHP API lives. Override without editing this file:
      - open the app with ?api=http://host/path/api.php  (saved)
      - or set localStorage hrms_api
+     - or set window.HRMS_API_URL before this script loads
    ============================================================ */
 const API_BASE = (function () {
   const q = new URLSearchParams(location.search).get('api');
@@ -25,12 +26,8 @@ const API_BASE = (function () {
     return location.protocol + '//' + location.hostname + ':8070/api.php';
   }
 
- Set window.HRMS_API_URL in index.html or pass ?api=... to use a live API.
-  if (/github\.io$/i.test(location.hostname)) {
-    return window.HRMS_API_URL || localStorage.getItem('hrms_api') || '';
-  }
-
- Set window.HRMS_API_URL in index.html or pass ?api=... to use a live API.
+  // GitHub Pages demo (static UI only): point to a local/tunneled PHP API.
+  // Set window.HRMS_API_URL in index.html or pass ?api=... to use a live API.
   if (/github\.io$/i.test(location.hostname)) {
     return window.HRMS_API_URL || localStorage.getItem('hrms_api') || '';
   }
