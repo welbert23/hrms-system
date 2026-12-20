@@ -1,4 +1,4 @@
-﻿/* ============================================================
+/* ============================================================
    MODULE: 00-api-url.js
    Where the PHP API lives. Override without editing this file:
      - open the app with ?api=https://host/path/api.php  (saved)
@@ -7,7 +7,15 @@
    ============================================================ */
 const API_BASE = (function () {
   const q = new URLSearchParams(location.search).get('api');
-  if (q) { localStorage.setItem('hrms_api', q); return q; }
+  if (q) {
+    localStorage.setItem('hrms_api', q);
+    // Hide the API param from the address bar after saving.
+    try {
+      const clean = location.pathname + (location.hash || '');
+      history.replaceState({}, '', clean);
+    } catch (_) {}
+    return q;
+  }
 
   // GitHub Pages is static: never derive a sibling /HRMS-Server/api.php here.
   // Use the injected tunnel URL (index.html) or a previously saved ?api= URL.
