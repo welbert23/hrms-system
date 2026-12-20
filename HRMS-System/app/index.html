@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; connect-src 'self' http://127.0.0.1:8070 http://localhost:8070 https:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Referrer-Policy" content="no-referrer">
+<title>Fightyard HRMS</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=9">
+</head>
+<body>
+
+<!-- ==================== LOGIN ==================== -->
+<div id="login">
+  <div class="login-card">
+    <div class="login-brand">
+      <div class="login-logo">F</div>
+      <div>
+        <b id="loginCompany">Fightyard HRMS</b>
+        <small>Fightyard Sta. Rosa Prime</small>
+      </div>
+    </div>
+
+    <h1>Welcome back</h1>
+    <p class="lead">Sign in to manage your people, attendance, leave and payroll.</p>
+
+    <div class="login-err" id="loginErr"></div>
+
+    <div class="field">
+      <label for="logUser">Username</label>
+      <input id="logUser" autocomplete="username" placeholder="e.g. user" autofocus>
+    </div>
+    <div class="field">
+      <label for="logPass">Password</label>
+      <input id="logPass" type="password" autocomplete="current-password" placeholder="••••••••">
+    </div>
+
+    <button class="btn btn-block" id="loginBtn" onclick="doLogin()">Sign in</button>
+  </div>
+</div>
+
+<!-- ==================== APP ==================== -->
+<div id="app">
+  <div class="side-scrim" id="sideScrim" onclick="toggleSidebar(false)"></div>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-logo">H</div>
+      <div>
+        <b id="brandCompany">HRMS</b>
+        <small>HR Management</small>
+      </div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="sidebar-foot">
+      <div class="side-user">
+        <div class="avatar" id="sideAvatar">?</div>
+        <div class="meta">
+          <b id="sideName">-</b>
+          <small id="sideRole">-</small>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+          <button class="out-btn" onclick="openChangePassword()" title="Change password">Password</button>
+          <button class="out-btn" onclick="doLogout()" title="Sign out">Log out</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn mobile-toggle" onclick="toggleSidebar()" aria-label="Menu">
+        <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <div>
+        <h2 id="pageTitle">Dashboard</h2>
+        <div class="crumb" id="pageCrumb">Overview of your organisation</div>
+      </div>
+      <div class="spacer"></div>
+      <div class="top-actions">
+        <div class="chip mono" id="clock" title="Server local time">--:--</div>
+        <div class="avatar" id="topAvatar" title="">?</div>
+      </div>
+    </header>
+
+    <main class="content" id="content"></main>
+  </div>
+</div>
+
+<!-- ==================== MODAL / TOAST ==================== -->
+<div class="modal-overlay" id="overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modalBox"></div>
+</div>
+<div class="toast" id="toast">
+  <svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>
+  <span id="toastTxt"></span>
+</div>
+
+<script>window.HRMS_API_URL = window.HRMS_API_URL || '';</script>
+<script src="js/00-api-url.js?v=3"></script>
+<script src="js/00-core.js?v=7"></script>
+<script src="js/10-router-auth.js?v=9"></script>
+<script src="js/20-dashboard.js?v=7"></script>
+<script src="js/30-employees.js?v=6"></script>
+<script src="js/40-departments.js?v=5"></script>
+<script src="js/50-attendance.js?v=8"></script>
+<script src="js/60-leave.js?v=2"></script>
+<script src="js/65-payroll.js?v=8"></script>
+<script src="js/70-users.js?v=5"></script>
+<script src="js/80-reports.js?v=3"></script>
+<script src="js/85-audit.js?v=2"></script>
+<script src="js/86-security.js?v=2"></script>
+<script src="js/87-archive.js?v=2"></script>
+<script src="js/90-settings.js?v=8"></script>
+<script src="js/99-init.js?v=3"></script>
+</body>
+</html>
+
+

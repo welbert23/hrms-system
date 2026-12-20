@@ -1,0 +1,15 @@
+# HRMS-System/app - Apache hardening (XAMPP / WAMP).
+Options -Indexes
+
+<FilesMatch "^(.*\.map|.*\.bak|.*\.log)$">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-Frame-Options "DENY"
+    Header set Referrer-Policy "no-referrer"
+    Header set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; connect-src 'self' http://127.0.0.1:8070 http://localhost:8070 https:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+    Header set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+    Header set Cross-Origin-Resource-Policy "same-origin"
+</IfModule>

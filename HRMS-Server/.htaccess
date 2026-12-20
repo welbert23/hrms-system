@@ -1,0 +1,20 @@
+# HRMS-Server - Apache hardening (XAMPP / WAMP).
+Options -Indexes
+
+# Never serve private config, secrets, SQL dumps, logs or backups.
+<FilesMatch "^(config\.local\.php|config\.example\.php|.*\.sql|.*\.log|api-url.*\.txt|.*\.bak)$">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule (^|/)\.git(/|$) - [F,L]
+    RewriteRule (^|/)tools(/|$) - [F,L]
+    RewriteRule (^|/)logs(/|$) - [F,L]
+</IfModule>
+
+# The SPA is normally served from a separate vhost/folder. Allow its
+# requests here without changing the PHP code.
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+</IfModule>

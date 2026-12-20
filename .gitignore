@@ -1,0 +1,15 @@
+﻿# Local secrets and data â€” never commit these
+HRMS-Server/config.local.php
+*.log
+logs/
+backups/
+*.bak
+
+# OS noise
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Local account/password notes
+ACCOUNTS-LOCAL.txt
+
