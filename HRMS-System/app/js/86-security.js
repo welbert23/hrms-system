@@ -83,7 +83,7 @@ function drawSecurity() {
       <td class="right">${a.fails}</td>
       <td class="nowrap muted small">${fmtEpoch(a.last_fail)}</td>
       <td>${a.locked ? '<span class="badge red plain">Locked</span>' : '<span class="badge amber plain">Watching</span>'}</td>
-      <td><div class="row-actions">
+      <td class="actions"><div class="row-actions">
         <button class="btn ghost xs" onclick="unblockIp('${attr(a.ip)}')">Clear</button>
       </div></td>
     </tr>`).join('') : `<tr><td colspan="6"><div class="table-empty">No failed sign-ins in the last 24 hours.</div></td></tr>`;
@@ -95,7 +95,7 @@ function drawSecurity() {
       <td class="muted small">${esc(b.blocked_by || '\u2014')}</td>
       <td class="nowrap muted small">${fmtDate(String(b.created_at || '').slice(0, 10))}</td>
       <td>${b.permanent ? '<span class="badge red plain">Permanent</span>' : b.active ? `<span class="badge amber plain">Until ${fmtEpoch(b.blocked_until)}</span>` : '<span class="badge gray plain">Expired</span>'}</td>
-      <td><div class="row-actions">
+      <td class="actions"><div class="row-actions">
         <button class="btn ghost xs" onclick="unblockIp('${attr(b.ip)}')">Unblock</button>
       </div></td>
     </tr>`).join('') : `<tr><td colspan="6"><div class="table-empty">No IP addresses are blocked.</div></td></tr>`;
@@ -113,7 +113,7 @@ function drawSecurity() {
       <div class="card" style="box-shadow:none;border:1px solid var(--line)">
         <div class="card-head"><div><h3>Failed attempts (24h)</h3><p>Five failures from one IP locks it for 15 minutes</p></div></div>
         <div class="table-wrap"><table class="table">
-          <thead><tr><th>Username</th><th>IP</th><th class="right">Fails</th><th>Last try</th><th>Status</th><th></th></tr></thead>
+          <thead><tr><th>Username</th><th>IP</th><th class="right">Fails</th><th>Last try</th><th>Status</th><th class="actions"></th></tr></thead>
           <tbody>${attempts}</tbody>
         </table></div>
       </div>
@@ -121,7 +121,7 @@ function drawSecurity() {
       <div class="card" style="box-shadow:none;border:1px solid var(--line)">
         <div class="card-head"><div><h3>Blocked IP addresses</h3><p>Temporary and permanent blocks</p></div></div>
         <div class="table-wrap"><table class="table">
-          <thead><tr><th>IP</th><th>Reason</th><th>By</th><th>Added</th><th>Status</th><th></th></tr></thead>
+          <thead><tr><th>IP</th><th>Reason</th><th>By</th><th>Added</th><th>Status</th><th class="actions"></th></tr></thead>
           <tbody>${blocks}</tbody>
         </table></div>
       </div>

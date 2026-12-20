@@ -16,6 +16,8 @@ const NAV = [
     icon: 'M8 2v4M16 2v4M3 9h18M4 5h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM9 14l2 2 4-4' },
   { key: 'payroll',     label: 'Payroll',      group: 'People', perm: 'payroll.view',
     icon: 'M8 19V5h4a4 4 0 1 1 0 8H8M6 8h12M6 12h12' },
+  { key: 'features',    label: 'HR Tools',     group: 'Insights', perms: ['employees.view', 'attendance.view', 'payroll.view', 'departments.view', 'settings.manage'],
+    icon: 'M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z' },
   { key: 'reports',     label: 'Reports',      group: 'Insights', perm: 'reports.view',
     icon: 'M4 20V10M10 20V4M16 20v-8M22 20H2' },
   { key: 'users',       label: 'User Accounts', group: 'System', perm: 'users.manage',
@@ -37,6 +39,7 @@ const TITLES = {
   attendance: 'Attendance',
   leave: 'Leave Management',
   payroll: 'Payroll',
+  features: 'HR Tools, compliance and extra modules',
   reports: 'Reports',
   users: 'User Accounts',
   security: 'Security',
@@ -62,7 +65,9 @@ const CRUMBS = {
 let currentPage = '';
 
 function navAllowed(item) {
-  return item.superadmin ? isSuperadmin() : hasPermission(item.perm);
+  if (item.superadmin) return isSuperadmin();
+  if (item.perms) return item.perms.some(p => hasPermission(p));
+  return hasPermission(item.perm);
 }
 
 function renderNav() {
@@ -112,6 +117,7 @@ function go(key, updateHash = true) {
     attendance: renderAttendance,
     leave: renderLeave,
     payroll: renderPayroll,
+    features: renderFeatures,
     reports: renderReports,
     users: renderUsers,
     security: renderSecurity,
@@ -136,19 +142,45 @@ function requireAccess(permission, message = 'You do not have permission to do t
   return false;
 }
 
+function toggleUserMenu(e) {
+  if (e) e.stopPropagation();
+  const pop = el('userMenuPop');
+  const btn = el('topAvatarBtn');
+  if (!pop) return;
+  const open = pop.classList.toggle('open');
+  if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+function closeUserMenu() {
+  el('userMenuPop')?.classList.remove('open');
+  el('topAvatarBtn')?.setAttribute('aria-expanded', 'false');
+}
+document.addEventListener('click', (e) => {
+  const menu = el('userMenu');
+  if (menu && !menu.contains(e.target)) closeUserMenu();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeUserMenu();
+});
+
 /* --------------------------------------------------------------- auth */
 function showApp() {
   el('login').style.display = 'none';
   el('app').classList.add('ready');
 
   const s = session();
-  el('sideName').textContent = s?.name || s?.username || '-';
-  el('sideRole').textContent = roleLabel(s?.role);
-  el('sideAvatar').textContent = initials(s?.name || s?.username);
-  el('sideAvatar').style.background = colorFor(s?.name || s?.username);
-  el('topAvatar').textContent = initials(s?.name || s?.username);
-  el('topAvatar').style.background = colorFor(s?.name || s?.username);
-  el('topAvatar').title = `${s?.name || ''} \u00B7 ${roleLabel(s?.role)}`;
+  const name = s?.name || s?.username || '-';
+  const role = roleLabel(s?.role);
+  const av = initials(name);
+  const bg = colorFor(name);
+
+  const topBtn = el('topAvatarBtn');
+  if (topBtn) { topBtn.textContent = av; topBtn.style.background = bg; topBtn.title = `${name} · ${role}`; }
+  const menuAvatar = el('menuAvatar');
+  if (menuAvatar) { menuAvatar.textContent = av; menuAvatar.style.background = bg; }
+  const menuName = el('menuName');
+  if (menuName) menuName.textContent = name;
+  const menuRole = el('menuRole');
+  if (menuRole) menuRole.textContent = role;
 
   const company = state.settings.company_name || 'Fightyard HRMS';
   el('brandCompany').textContent = company.length > 22 ? company.slice(0, 22) + '...' : company;
@@ -160,6 +192,7 @@ function showApp() {
 }
 
 function showLogin() {
+  closeUserMenu();
   el('app').classList.remove('ready');
   el('login').style.display = 'flex';
   el('logPass').value = '';

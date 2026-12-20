@@ -63,7 +63,7 @@ async function loadLeavePane() {
           <button class="btn ghost sm" onclick="exportLeave()">Export CSV</button>
         </div>
         <div class="table-wrap"><table class="table">
-          <thead><tr><th>Employee</th><th>Type</th><th>Dates</th><th>Days</th><th>Reason</th><th>Status</th><th></th></tr></thead>
+          <thead><tr><th>Employee</th><th>Type</th><th>Dates</th><th>Days</th><th>Reason</th><th>Status</th><th class="actions"></th></tr></thead>
           <tbody id="leaveRows"></tbody>
         </table></div>`;
       renderLeaveRows(data.rows);
@@ -73,7 +73,7 @@ async function loadLeavePane() {
       const data = await api('leave-types');
       if (!data.rows.length) { pane.innerHTML = emptyBlock('No leave types configured yet.'); return; }
       pane.innerHTML = `<div class="table-wrap"><table class="table">
-        <thead><tr><th>Leave type</th><th>Days per year</th><th>Paid</th><th>Requests</th><th></th></tr></thead>
+        <thead><tr><th>Leave type</th><th>Days per year</th><th>Paid</th><th>Requests</th><th class="actions"></th></tr></thead>
         <tbody>${data.rows.map(t => `
           <tr>
             <td><div class="cell-main">${esc(t.name)}</div></td>
@@ -120,7 +120,7 @@ function filterLeaveRows() {
       <td>${Number(l.days)}</td>
       <td class="muted" style="max-width:260px">${esc(l.reason || '\u2014')}</td>
       <td>${statusBadge(l.status)}${l.decided_by_name ? `<div class="cell-sub">by ${esc(l.decided_by_name)}</div>` : ''}</td>
-      <td><div class="row-actions">
+      <td class="actions"><div class="row-actions">
         ${canApprove && l.status === 'Pending' ? `
           <button class="btn xs" onclick="decideLeave('${l.id}','Approved')">Approve</button>
           <button class="btn ghost xs" onclick="decideLeave('${l.id}','Rejected')">Reject</button>` : ''}
@@ -224,6 +224,10 @@ async function openLeaveTypeForm(id = '') {
         ${field('Name', inputHtml('name', t.name, { required: true }), { required: true, full: true })}
         ${field('Days allowed per year', inputHtml('days_per_year', t.days_per_year, { type: 'number', min: '0' }), { hint: '0 = unlimited / not tracked.' })}
         ${field('Paid leave', `<label class="check" style="margin-top:26px"><input type="checkbox" name="paid" ${t.paid ? 'checked' : ''}> Yes, this leave is paid</label>`)}
+        ${field('Carry-over', `<label class="check" style="margin-top:26px"><input type="checkbox" name="carry_over" ${t.carry_over ? 'checked' : ''}> Allow carry-over</label>`)}
+        ${field('Max carry-over days', inputHtml('max_carry_days', t.max_carry_days ?? 0, { type: 'number', min: '0', step: '0.5' }))}
+        ${field('Expiry (months)', inputHtml('expiry_months', t.expiry_months ?? 0, { type: 'number', min: '0' }), { hint: '0 = no expiry.' })}
+        ${field('Exclude holidays', `<label class="check" style="margin-top:26px"><input type="checkbox" name="exclude_holidays" ${t.exclude_holidays !== 0 ? 'checked' : ''}> Exclude holidays from day count</label>`)}
       </div>
       ${id ? `<input type="hidden" name="id" value="${attr(id)}">` : ''}
     </div>
@@ -265,5 +269,20 @@ async function exportLeave() {
     exportCsv('leave-requests.csv',
       ['Employee', 'Code', 'Department', 'Type', 'Start', 'End', 'Days', 'Reason', 'Status', 'Decided by'],
       data.rows.map(l => [l.employee, l.emp_code, l.department, l.leave_type, l.start_date, l.end_date, l.days, l.reason, l.status, l.decided_by_name || '']));
+  } catch (err) { toast(err.message, 'err'); }
+}
+
+async function showLeaveBalances() {
+  try {
+    const year = new Date().getFullYear();
+    const data = await api('leave-balances', { query: { year } });
+    const rows = data.rows || [];
+    openModal(`
+      <div class="modal-head"><div><h3>Leave balances (${year})</h3><p>Used/pending/remaining per employee and leave type. Includes adjustments; holidays excluded when configured.</p></div>
+        <button class="modal-close" onclick="closeModal()"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="modal-body"><div class="table-wrap"><table class="table"><thead><tr><th>Employee</th><th>Type</th><th class="right">Allowed</th><th class="right">Used</th><th class="right">Pending</th><th class="right">Remaining</th></tr></thead><tbody>
+        ${rows.length ? rows.map(r => `<tr><td>${esc(r.employee)}</td><td>${esc(r.leave_type)}</td><td class="right">${Number(r.days_per_year||0)+Number(r.adjusted_days||0)}</td><td class="right">${Number(r.used_days||0)}</td><td class="right">${Number(r.pending_days||0)}</td><td class="right"><b>${Number(r.remaining_days||0)}</b></td></tr>`).join('') : '<tr><td colspan="6"><div class="table-empty">No balance data.</div></td></tr>'}
+      </tbody></table></div></div>
+      <div class="modal-foot"><button class="btn ghost" onclick="closeModal()">Close</button></div>`, { wide: true });
   } catch (err) { toast(err.message, 'err'); }
 }

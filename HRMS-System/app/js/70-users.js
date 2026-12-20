@@ -31,7 +31,7 @@ async function renderUsers() {
       </div>
       <div class="table-wrap">
         <table class="table">
-          <thead><tr><th>User</th><th>Username</th><th>Contact</th><th>Role</th><th>Linked employee</th><th>Status</th><th>Created</th><th></th></tr></thead>
+          <thead><tr><th>User</th><th>Username</th><th>Contact</th><th>Role</th><th>Linked employee</th><th>Status</th><th>Created</th><th class="actions"></th></tr></thead>
           <tbody>
             ${rows.length ? rows.map(u => `
               <tr>
@@ -44,7 +44,7 @@ async function renderUsers() {
                 <td>${u.employee ? `<div class="cell-main">${esc(u.employee)}</div><div class="cell-sub">${esc(u.emp_code)}</div>` : '<span class="muted">Not linked</span>'}</td>
                 <td>${u.active ? '<span class="badge green">Active</span>' : '<span class="badge gray">Disabled</span>'}</td>
                 <td class="nowrap muted">${fmtDate(u.created_at)}</td>
-                <td><div class="row-actions">
+                <td class="actions"><div class="row-actions">
                   <button class="btn soft xs" onclick="openUserFormById('${u.id}')">Edit</button>
                   ${u.id !== session().id ? `<button class="btn ghost xs" style="color:#dc2626" onclick="deleteUser('${u.id}','${attr(u.username)}')">Delete</button>` : ''}
                 </div></td>
@@ -63,7 +63,7 @@ async function renderUsers() {
         <div class="card-actions">${isSuperadmin() ? '<button class="btn" onclick="openRoleForm()"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add role</button>' : ''}</div>
       </div>
       <div class="table-wrap"><table class="table">
-        <thead><tr><th>Role</th><th>Type</th><th class="right">Permissions</th>${isSuperadmin() ? '<th></th>' : ''}</tr></thead>
+        <thead><tr><th>Role</th><th>Type</th><th class="right">Permissions</th>${isSuperadmin() ? '<th class="actions"></th>' : ''}</tr></thead>
         <tbody>${rolesTableRows()}</tbody>
       </table></div>
       ${isSuperadmin() ? '<div class="card-foot">The Superadmin role is protected. Permission changes for other roles take effect on their next request.</div>' : ''}
@@ -89,7 +89,7 @@ function rolesTableRows() {
       <td><div class="cell-main">${esc(r.name)}</div><div class="cell-sub mono">${esc(r.role_key)}</div></td>
       <td>${r.is_system ? '<span class="badge gray plain">Built-in</span>' : '<span class="badge purple plain">Custom</span>'}</td>
       <td class="right">${count}</td>
-      ${canManage ? `<td><div class="row-actions">${actions}</div></td>` : ''}
+      ${canManage ? `<td class="actions"><div class="row-actions">${actions}</div></td>` : ''}
     </tr>`;
   }).join('');
 }

@@ -141,7 +141,7 @@ async function renderDashboard() {
         </div>
         ${data.pending_leave.length ? `
         <div class="table-wrap"><table class="table">
-          <thead><tr><th>Employee</th><th>Type</th><th>Dates</th><th>Days</th><th></th></tr></thead>
+          <thead><tr><th>Employee</th><th>Type</th><th>Dates</th><th>Days</th><th class="actions"></th></tr></thead>
           <tbody>${data.pending_leave.map(l => `
             <tr>
               <td><div class="person">${avatarHtml(l.employee, 'sm')}<div><div class="pname">${esc(l.employee)}</div><div class="pmeta">${esc(l.emp_code)}</div></div></div></td>

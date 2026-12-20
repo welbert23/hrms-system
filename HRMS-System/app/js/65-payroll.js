@@ -26,7 +26,7 @@ async function renderPayroll() {
       </div>
       <div class="table-wrap">
         <table class="table">
-          <thead><tr><th>Period</th><th>Dates</th><th>Status</th><th>Payslips</th><th class="right">Net total</th><th></th></tr></thead>
+          <thead><tr><th>Period</th><th>Dates</th><th>Status</th><th>Payslips</th><th class="right">Net total</th><th class="actions"></th></tr></thead>
           <tbody id="payPeriodRows"></tbody>
         </table>
       </div>
@@ -55,7 +55,7 @@ function renderPayPeriodRows() {
       <td>${statusBadge(p.status)}</td>
       <td>${p.payslips}</td>
       <td class="right mono">${money(p.net_total)}</td>
-      <td><div class="row-actions">
+      <td class="actions"><div class="row-actions">
         <button class="btn ghost xs" onclick="selectPayPeriod('${p.id}')">Open</button>
         ${canManage ? `
           <button class="btn soft xs" onclick="runPayroll('${p.id}')">Run</button>
@@ -132,7 +132,7 @@ async function loadPayslips() {
         <thead><tr>
           <th>Employee</th><th>Branch</th><th class="right">Basic</th><th class="right">Allow.</th><th class="right">OT</th>
           <th class="right">SSS</th><th class="right">PhilHealth</th><th class="right">Pag-IBIG</th>
-          <th class="right">Tax</th><th class="right">Other</th><th class="right">Net pay</th><th>Status</th><th></th>
+          <th class="right">Tax</th><th class="right">Other</th><th class="right">Net pay</th><th>Status</th><th class="actions"></th>
         </tr></thead>
         <tbody>${rows.map(r => `
           <tr>
@@ -149,7 +149,7 @@ async function loadPayslips() {
             <td class="right mono">${money(r.other_deductions)}</td>
             <td class="right mono strong" style="color:#15803d">${money(r.net_pay)}</td>
             <td>${statusBadge(r.status)}</td>
-            <td><div class="row-actions">
+            <td class="actions"><div class="row-actions">
               <button class="btn soft xs" onclick="viewPayslip('${r.id}')">View</button>
               ${canManage && !released ? `
                 <button class="btn ghost xs" onclick="openPayslipForm('${r.id}')">Edit</button>

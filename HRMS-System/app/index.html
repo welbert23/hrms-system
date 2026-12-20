@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=9">
+<link rel="stylesheet" href="styles.css?v=10">
 </head>
 <body>
 
@@ -57,19 +57,7 @@
       </div>
     </div>
     <nav class="nav" id="nav"></nav>
-    <div class="sidebar-foot">
-      <div class="side-user">
-        <div class="avatar" id="sideAvatar">?</div>
-        <div class="meta">
-          <b id="sideName">-</b>
-          <small id="sideRole">-</small>
-        </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
-          <button class="out-btn" onclick="openChangePassword()" title="Change password">Password</button>
-          <button class="out-btn" onclick="doLogout()" title="Sign out">Log out</button>
-        </div>
-      </div>
-    </div>
+
   </aside>
 
   <div class="main">
@@ -84,7 +72,22 @@
       <div class="spacer"></div>
       <div class="top-actions">
         <div class="chip mono" id="clock" title="Server local time">--:--</div>
-        <div class="avatar" id="topAvatar" title="">?</div>
+        <div class="user-menu" id="userMenu">
+          <button class="avatar avatar-btn" id="topAvatarBtn" type="button" onclick="toggleUserMenu(event)" aria-haspopup="true" aria-expanded="false" title="Account">?</button>
+          <div class="user-menu-pop" id="userMenuPop">
+            <div class="user-menu-head">
+              <div class="avatar sm" id="menuAvatar">?</div>
+              <div class="meta">
+                <b id="menuName">-</b>
+                <small id="menuRole">-</small>
+              </div>
+            </div>
+            <div class="user-menu-actions">
+              <button class="menu-item" type="button" onclick="openChangePassword();closeUserMenu()">Password</button>
+              <button class="menu-item danger" type="button" onclick="closeUserMenu();doLogout()">Log out</button>
+            </div>
+          </div>
+        </div>
       </div>
     </header>
 
@@ -101,20 +104,21 @@
   <span id="toastTxt"></span>
 </div>
 
-<script>window.HRMS_API_URL = window.HRMS_API_URL || 'https://collapse-mason-consideration-claire.trycloudflare.com/api.php';</script>
+<script>window.HRMS_API_URL = window.HRMS_API_URL || 'https://dana-hunter-iii-compression.trycloudflare.com/api.php';</script>
 <script src="js/00-api-url.js?v=4"></script>
-<script src="js/00-core.js?v=7"></script>
-<script src="js/10-router-auth.js?v=9"></script>
+<script src="js/00-core.js?v=8"></script>
+<script src="js/10-router-auth.js?v=11"></script>
 <script src="js/20-dashboard.js?v=7"></script>
-<script src="js/30-employees.js?v=6"></script>
+<script src="js/30-employees.js?v=8"></script>
 <script src="js/40-departments.js?v=5"></script>
-<script src="js/50-attendance.js?v=8"></script>
-<script src="js/60-leave.js?v=2"></script>
-<script src="js/65-payroll.js?v=8"></script>
-<script src="js/70-users.js?v=5"></script>
+<script src="js/50-attendance.js?v=9"></script>
+<script src="js/60-leave.js?v=4"></script>
+<script src="js/65-payroll.js?v=9"></script>
+<script src="js/70-users.js?v=6"></script>
+<script src="js/75-features.js?v=3"></script>
 <script src="js/80-reports.js?v=3"></script>
 <script src="js/85-audit.js?v=2"></script>
-<script src="js/86-security.js?v=2"></script>
+<script src="js/86-security.js?v=3"></script>
 <script src="js/87-archive.js?v=2"></script>
 <script src="js/90-settings.js?v=8"></script>
 <script src="js/99-init.js?v=3"></script>

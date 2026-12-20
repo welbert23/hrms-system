@@ -626,6 +626,21 @@ $mutating = [
     'user-save', 'user-delete',
     'security-block-ip', 'security-unblock-ip',
     'archive-purge', 'settings-save',
+    'holiday-save', 'holiday-delete', 'holiday-import',
+    'shift-save', 'shift-delete',
+    'document-save', 'document-delete',
+    'leave-adjustment-save', 'leave-adjustment-delete',
+    'salary-component-save', 'salary-component-delete',
+    'employee-component-save', 'employee-component-delete',
+    'loan-save', 'loan-payment', 'loan-delete',
+    'job-save', 'job-delete', 'candidate-save', 'candidate-stage', 'candidate-delete',
+    'onboarding-save', 'onboarding-toggle',
+    'performance-save', 'performance-delete',
+    'training-save', 'training-delete',
+    'asset-save', 'asset-delete',
+    'notification-read', 'notification-save', 'event-save', 'event-delete',
+    'import-employees', 'import-attendance',
+    'employee-archive', 'employee-restore',
 ];
 if (in_array($action, $mutating, true) && $method !== 'POST') {
     fail('POST method required.', 405);
@@ -789,10 +804,11 @@ switch ($action) {
         $departments = $pdo->query('SELECT id, name FROM departments ORDER BY name')->fetchAll();
         $positions = $pdo->query('SELECT id, title, department_id FROM positions ORDER BY title')->fetchAll();
         $branches = $pdo->query('SELECT id, name, code, address FROM branches ORDER BY name')->fetchAll();
-        $employees = $pdo->query("SELECT id, emp_code, first_name, last_name, department_id, position_id, branch_id, status FROM employees ORDER BY last_name, first_name")->fetchAll();
+        $employees = $pdo->query("SELECT id, emp_code, first_name, last_name, department_id, position_id, branch_id, shift_id, status FROM employees WHERE archived_at IS NULL ORDER BY last_name, first_name")->fetchAll();
         foreach ($employees as &$e) $e['name'] = trim($e['first_name'] . ' ' . $e['last_name']);
         unset($e);
-        $leaveTypes = $pdo->query('SELECT id, name, days_per_year, paid FROM leave_types ORDER BY name')->fetchAll();
+        $leaveTypes = $pdo->query('SELECT id, name, days_per_year, paid, carry_over, max_carry_days, expiry_months, exclude_holidays FROM leave_types ORDER BY name')->fetchAll();
+        $shifts = $pdo->query('SELECT id, name, time_in, time_out FROM shifts ORDER BY time_in, name')->fetchAll();
         $roles = $pdo->query('SELECT role_key, name FROM roles ORDER BY is_system DESC, name')->fetchAll();
         respond([
             'ok' => true,
@@ -801,6 +817,7 @@ switch ($action) {
             'branches' => $branches,
             'employees' => $employees,
             'leave_types' => $leaveTypes,
+            'shifts' => $shifts,
             'roles' => $roles,
             'settings' => public_settings(),
         ]);
@@ -906,14 +923,16 @@ switch ($action) {
         $status = trim((string)($_GET['status'] ?? ''));
 
         $sql = "SELECT e.*, d.name AS department, p.title AS position, b.name AS branch,
-                       CONCAT(m.first_name, ' ', m.last_name) AS manager
+                       s.name AS shift, CONCAT(m.first_name, ' ', m.last_name) AS manager
                 FROM employees e
                 LEFT JOIN departments d ON d.id = e.department_id
                 LEFT JOIN positions p ON p.id = e.position_id
                 LEFT JOIN branches b ON b.id = e.branch_id
+                LEFT JOIN shifts s ON s.id = e.shift_id
                 LEFT JOIN employees m ON m.id = e.manager_id
-                WHERE 1=1";
+                WHERE " . ($status === 'Archived' ? 'e.archived_at IS NOT NULL' : 'e.archived_at IS NULL');
         $args = [];
+        if ($status === 'Archived') $status = '';
         if ($q !== '') {
             $sql .= ' AND (e.first_name LIKE ? OR e.last_name LIKE ? OR e.emp_code LIKE ? OR e.email LIKE ?)';
             $like = '%' . $q . '%';
@@ -937,11 +956,12 @@ switch ($action) {
         $id = (string)($_GET['id'] ?? '');
         $stmt = $pdo->prepare(
             "SELECT e.*, d.name AS department, p.title AS position, b.name AS branch,
-                    m.emp_code AS manager_code, CONCAT(m.first_name, ' ', m.last_name) AS manager
+                    s.name AS shift, m.emp_code AS manager_code, CONCAT(m.first_name, ' ', m.last_name) AS manager
              FROM employees e
              LEFT JOIN departments d ON d.id = e.department_id
              LEFT JOIN positions p ON p.id = e.position_id
              LEFT JOIN branches b ON b.id = e.branch_id
+             LEFT JOIN shifts s ON s.id = e.shift_id
              LEFT JOIN employees m ON m.id = e.manager_id
              WHERE e.id = ?"
         );
@@ -998,6 +1018,16 @@ switch ($action) {
             str_or($in, 'employment_type', 'Full-time') ?: 'Full-time',
             str_or($in, 'status', 'Active') ?: 'Active',
             num_or($in, 'basic_salary'),
+            str_or($in, 'tin'),
+            str_or($in, 'sss_no'),
+            str_or($in, 'philhealth_no'),
+            str_or($in, 'pagibig_no'),
+            str_or($in, 'civil_status'),
+            str_or($in, 'citizenship', 'Filipino') ?: 'Filipino',
+            str_or($in, 'emergency_name'),
+            str_or($in, 'emergency_relation'),
+            str_or($in, 'emergency_phone'),
+            str_or($in, 'shift_id') ?: null,
         ];
 
         if ($isUpdate) {
@@ -1005,6 +1035,8 @@ switch ($action) {
                 'UPDATE employees SET emp_code=?, first_name=?, middle_name=?, last_name=?, email=?,
                         phone=?, gender=?, dob=?, address=?, department_id=?, position_id=?, branch_id=?,
                         manager_id=?, hire_date=?, employment_type=?, status=?, basic_salary=?,
+                        tin=?, sss_no=?, philhealth_no=?, pagibig_no=?, civil_status=?, citizenship=?,
+                        emergency_name=?, emergency_relation=?, emergency_phone=?, shift_id=?,
                         updated_at=NOW()
                  WHERE id=?'
             );
@@ -1016,8 +1048,10 @@ switch ($action) {
                 'INSERT INTO employees
                    (id, emp_code, first_name, middle_name, last_name, email, phone, gender, dob, address,
                     department_id, position_id, branch_id, manager_id, hire_date, employment_type,
-                    status, basic_salary, created_at, updated_at)
-                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW(),NOW())'
+                    status, basic_salary, tin, sss_no, philhealth_no, pagibig_no, civil_status,
+                    citizenship, emergency_name, emergency_relation, emergency_phone, shift_id,
+                    created_at, updated_at)
+                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW(),NOW())'
             );
             array_unshift($args, $id);
             $stmt->execute($args);
@@ -1385,13 +1419,20 @@ switch ($action) {
         $name = str_or($in, 'name');
         if ($name === '') fail('Leave type name is required.');
         $paid = !empty($in['paid']) ? 1 : 0;
+        $carry = !empty($in['carry_over']) ? 1 : 0;
+        $excludeHolidays = array_key_exists('exclude_holidays', $in) ? (!empty($in['exclude_holidays']) ? 1 : 0) : 1;
+        $rules = [$name, int_or($in, 'days_per_year'), $paid, $carry,
+                  num_or($in, 'max_carry_days'), int_or($in, 'expiry_months'), $excludeHolidays];
         if (str_or($in, 'id') !== '') {
-            $pdo->prepare('UPDATE leave_types SET name=?, days_per_year=?, paid=? WHERE id=?')
-                ->execute([$name, int_or($in, 'days_per_year'), $paid, $id]);
+            $pdo->prepare('UPDATE leave_types SET name=?, days_per_year=?, paid=?, carry_over=?,
+                           max_carry_days=?, expiry_months=?, exclude_holidays=? WHERE id=?')
+                ->execute([...$rules, $id]);
             log_action('leave_type.update', $name);
         } else {
-            $pdo->prepare('INSERT INTO leave_types (id, name, days_per_year, paid, created_at) VALUES (?,?,?,?,NOW())')
-                ->execute([$id, $name, int_or($in, 'days_per_year'), $paid]);
+            $pdo->prepare('INSERT INTO leave_types (id, name, days_per_year, paid, carry_over,
+                           max_carry_days, expiry_months, exclude_holidays, created_at)
+                           VALUES (?,?,?,?,?,?,?,?,NOW())')
+                ->execute([$id, ...$rules]);
             log_action('leave_type.create', $name);
         }
         respond(['ok' => true, 'id' => $id]);
@@ -1413,7 +1454,39 @@ switch ($action) {
         respond(['ok' => true]);
     }
 
+    case 'leave-balances': {
+        $auth = require_auth('leave.view');
+        $scopeSelf = $auth['employee_id'] && !has_perm('leave.approve') && !has_perm('leave.manage');
+        $year = (int)($_GET['year'] ?? date('Y'));
+        $year = max(2000, min(2100, $year));
+        $sql = "SELECT e.id AS employee_id, e.emp_code, CONCAT(e.first_name,' ',e.last_name) AS employee,
+                       t.id AS leave_type_id, t.name AS leave_type, t.days_per_year, t.paid, t.carry_over,
+                       t.max_carry_days, t.expiry_months, t.exclude_holidays,
+                       COALESCE(SUM(CASE WHEN r.status='Approved' AND YEAR(r.start_date)=? THEN r.days ELSE 0 END),0) AS used_days,
+                       COALESCE(SUM(CASE WHEN r.status='Pending'  AND YEAR(r.start_date)=? THEN r.days ELSE 0 END),0) AS pending_days,
+                       COALESCE((SELECT SUM(a.days) FROM leave_adjustments a WHERE a.employee_id=e.id AND a.leave_type_id=t.id),0) AS adjusted_days
+                FROM employees e
+                JOIN leave_types t ON 1=1
+                LEFT JOIN leave_requests r ON r.employee_id=e.id AND r.leave_type_id=t.id
+                WHERE e.archived_at IS NULL";
+        $args = [$year, $year];
+        if ($scopeSelf) { $sql .= ' AND e.id = ?'; $args[] = $auth['employee_id']; }
+        $sql .= ' GROUP BY e.id, t.id ORDER BY e.last_name, e.first_name, t.name';
+        $stmt = $pdo->prepare($sql); $stmt->execute($args);
+        $rows = $stmt->fetchAll();
+        foreach ($rows as &$r) {
+            $allow = (float)$r['days_per_year'] + (float)$r['adjusted_days'];
+            $r['used_days'] = (float)$r['used_days'];
+            $r['pending_days'] = (float)$r['pending_days'];
+            $r['adjusted_days'] = (float)$r['adjusted_days'];
+            $r['remaining_days'] = max(0, $allow - $r['used_days'] - $r['pending_days']);
+        }
+        unset($r);
+        respond(['ok'=>true,'year'=>$year,'rows'=>$rows]);
+    }
+
     case 'leave-requests': {
+        $auth = require_auth('leave.view');
         $auth = require_auth('leave.view');
         $scopeSelf = $auth['employee_id'] && !has_perm('leave.approve') && !has_perm('leave.manage');
         $status = trim((string)($_GET['status'] ?? ''));
@@ -1486,6 +1559,14 @@ switch ($action) {
         $days = num_or($in, 'days');
         if ($days <= 0) {
             $days = (float)((strtotime($end) - strtotime($start)) / 86400 + 1);
+            $lt = $pdo->prepare('SELECT exclude_holidays FROM leave_types WHERE id = ?');
+            $lt->execute([$type]);
+            $excludeHolidays = (int)($lt->fetchColumn() ?: 0) === 1;
+            if ($excludeHolidays) {
+                $hs = $pdo->prepare('SELECT COUNT(*) FROM holidays WHERE holiday_date BETWEEN ? AND ?');
+                $hs->execute([$start, $end]);
+                $days = max(0.5, $days - (int)$hs->fetchColumn());
+            }
         }
 
         if ($isUpdate) {
@@ -1645,7 +1726,21 @@ switch ($action) {
                     : round((float)$existing['overtime_pay'], 2);
                 $other = round((float)$existing['other_deductions'], 2);
 
-                $monthlyAllowances = $allowances * ($semiMonthly ? 2 : 1);
+                // Auto components/loans (recomputed each run; manual allowances/other remain editable).
+                $compStmt = $pdo->prepare("SELECT c.kind, ec.amount FROM employee_components ec JOIN salary_components c ON c.id = ec.component_id WHERE ec.employee_id = ? AND c.active = 1");
+                $compStmt->execute([$emp['id']]);
+                $componentEarnings = 0.0; $componentDeductions = 0.0;
+                foreach ($compStmt->fetchAll() as $cRow) {
+                    if (($cRow['kind'] ?? '') === 'deduction') $componentDeductions += (float)$cRow['amount'];
+                    else $componentEarnings += (float)$cRow['amount'];
+                }
+                $loanStmt = $pdo->prepare("SELECT COALESCE(SUM(LEAST(amortization, remaining)),0) FROM employee_loans WHERE employee_id = ? AND status = 'Active' AND remaining > 0 AND amortization > 0");
+                $loanStmt->execute([$emp['id']]);
+                $loanDeductions = round((float)$loanStmt->fetchColumn(), 2);
+                $componentEarnings = round($componentEarnings, 2);
+                $componentDeductions = round($componentDeductions, 2);
+
+                $monthlyAllowances = ($allowances + $componentEarnings) * ($semiMonthly ? 2 : 1);
                 $monthlyComp = $monthlyRate + $monthlyAllowances;
                 $split = $semiMonthly ? 0.5 : 1.0;
 
@@ -1663,22 +1758,23 @@ switch ($action) {
                     $rates['pagibig_low_threshold']
                 ) * $split, 2);
 
-                $taxable = max(0, $basic + $allowances + $overtime - $sss - $philhealth - $pagibig);
+                $taxable = max(0, $basic + $allowances + $componentEarnings + $overtime - $sss - $philhealth - $pagibig);
                 $tax = withholding_tax($taxable, $semiMonthly);
-                $net = round($basic + $allowances + $overtime - $sss - $philhealth - $pagibig - $tax - $other, 2);
+                $net = round($basic + $allowances + $componentEarnings + $overtime - $sss - $philhealth - $pagibig - $tax - $other - $componentDeductions - $loanDeductions, 2);
 
                 $stmt = $pdo->prepare(
                     'INSERT INTO payslips (id, period_id, employee_id, basic_pay, allowances, ot_hours, overtime_pay,
-                                           sss, philhealth, pagibig, tax, other_deductions, net_pay, status, created_at, updated_at)
-                     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW(),NOW())
+                                           sss, philhealth, pagibig, tax, other_deductions, net_pay, status, component_earnings, loan_deductions, created_at, updated_at)
+                     VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NOW(),NOW())
                      ON DUPLICATE KEY UPDATE basic_pay=VALUES(basic_pay), allowances=VALUES(allowances),
                                              ot_hours=VALUES(ot_hours), overtime_pay=VALUES(overtime_pay),
                                              sss=VALUES(sss), philhealth=VALUES(philhealth), pagibig=VALUES(pagibig),
                                              tax=VALUES(tax), other_deductions=VALUES(other_deductions),
+                                             component_earnings=VALUES(component_earnings), loan_deductions=VALUES(loan_deductions),
                                              net_pay=VALUES(net_pay), updated_at=NOW()'
                 );
                 $stmt->execute([uuidv4(), $periodId, $emp['id'], $basic, $allowances, $otHours, $overtime,
-                                $sss, $philhealth, $pagibig, $tax, $other, $net, 'Draft']);
+                                $sss, $philhealth, $pagibig, $tax, $other, $net, 'Draft', $componentEarnings, $loanDeductions + $componentDeductions]);
             }
             $pdo->prepare("UPDATE payroll_periods SET status = 'Processed' WHERE id = ? AND status = 'Draft'")->execute([$periodId]);
             $pdo->commit();
@@ -1755,7 +1851,8 @@ switch ($action) {
         $pagibig = round(num_or($in, 'pagibig', (float)$row['pagibig']), 2);
         $other = round(num_or($in, 'other_deductions'), 2);
         $tax = round(num_or($in, 'tax', (float)$row['tax']), 2);
-        $net = round($basic + $allowances + $overtime - $sss - $philhealth - $pagibig - $tax - $other, 2);
+        $loanDeductions = round((float)($row['loan_deductions'] ?? 0), 2);
+        $net = round($basic + $allowances + round((float)($row['component_earnings'] ?? 0), 2) + $overtime - $sss - $philhealth - $pagibig - $tax - $other - $loanDeductions, 2);
 
         $pdo->prepare(
             'UPDATE payslips SET allowances=?, ot_hours=?, overtime_pay=?, sss=?, philhealth=?, pagibig=?,
@@ -2334,9 +2431,9 @@ switch ($action) {
         respond(['ok' => true, 'settings' => public_settings()]);
     }
 
-    /* ------------------------------------------------------ fallback */
+    /* ------------------------------------------- expanded feature routes */
     default:
-        fail('Unknown action: ' . $action, 404);
+        require __DIR__ . '/api-features.php';
 }
 
 

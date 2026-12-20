@@ -43,18 +43,36 @@ Write-Host "API router: http://127.0.0.1:$RouterPort/api.php"
 
 # 3. Cloudflare quick tunnel
 $err = Join-Path $env:TEMP 'hrms-cloudflared.log'
-if (-not (Get-Process cloudflared -ErrorAction SilentlyContinue)) {
+$pidFile = Join-Path $env:TEMP 'hrms-cloudflared.pid'
+$needStart = $true
+if (Test-Path $pidFile) {
+  $oldPid = Get-Content $pidFile -ErrorAction SilentlyContinue | Select-Object -First 1
+  if ($oldPid -and (Get-Process -Id $oldPid -ErrorAction SilentlyContinue)) {
+    $needStart = $false
+    Write-Host "cloudflared already running (PID $oldPid); checking for tunnel URL..."
+  }
+}
+if ($needStart) {
+  if (Test-Path $err) { Remove-Item $err -Force -ErrorAction SilentlyContinue }
+  if (Test-Path $pidFile) { Remove-Item $pidFile -Force -ErrorAction SilentlyContinue }
   Write-Host 'Starting HTTPS tunnel...'
-  Start-Process -FilePath $Cloudflared -ArgumentList 'tunnel', '--url', "http://127.0.0.1:$RouterPort" -RedirectStandardError $err -WindowStyle Hidden
+  $proc = Start-Process -FilePath $Cloudflared -ArgumentList 'tunnel', '--url', "http://127.0.0.1:$RouterPort" -RedirectStandardError $err -WindowStyle Hidden -PassThru
+  if ($proc) { Set-Content -Path $pidFile -Value $proc.Id -Encoding ASCII }
 }
 $url = ''
 for ($i = 0; $i -lt 40; $i++) {
   Start-Sleep -Milliseconds 700
-  $text = Get-Content $err -Raw -ErrorAction SilentlyContinue
-  $m = [regex]::Match([string]$text, 'https://[a-z0-9-]+\.trycloudflare\.com')
+  $text = ''
+  if (Test-Path $err) { $text = [string](Get-Content $err -Raw -ErrorAction SilentlyContinue) }
+  $m = [regex]::Match($text, 'https://[a-z0-9-]+\.trycloudflare\.com')
   if ($m.Success) { $url = $m.Value; break }
 }
-if (-not $url) { throw "No tunnel URL found. See $err" }
+if (-not $url) {
+  $tail = ''
+  if (Test-Path $err) { $tail = (Get-Content $err -Tail 15 -ErrorAction SilentlyContinue | Out-String) }
+  if ($tail) { Write-Host "cloudflared log tail:`n$tail" }
+  throw "No tunnel URL found. Check internet/cloudflared. Log: $err"
+}
 
 Set-Content -Path $urlFile -Value "$url/api.php" -Encoding UTF8
 Write-Host ''

@@ -95,7 +95,7 @@ async function renderAttendance() {
             <th>Employee</th><th>Date</th><th>In</th><th>L out</th><th>L in</th>
             <th>C out</th><th>C in</th><th>Out</th>
             <th>Lunch</th><th>Coffee</th><th>Net</th>
-            <th>Status</th><th>Note</th><th></th>
+            <th>Status</th><th>Note</th><th class="actions"></th>
           </tr></thead>
           <tbody id="attRows"><tr><td colspan="14"><div class="table-empty">Loading...</div></td></tr></tbody>
         </table>
@@ -316,3 +316,22 @@ async function exportAttendance() {
   } catch (err) { toast(err.message, 'err'); }
 }
 
+
+function openImportAttendance() {
+  openModal(`
+    <div class="modal-head"><div><h3>Import attendance (CSV)</h3><p>Columns: emp_code, work_date, time_in, lunch_out, lunch_in, coffee_out, coffee_in, time_out, status.</p></div>
+      <button class="modal-close" onclick="closeModal()"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="modal-body"><div class="field"><label class="lbl">CSV file</label><input class="input" type="file" id="attImportFile" accept=".csv,text/csv"></div></div>
+    <div class="modal-foot"><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn" id="attImportBtn" onclick="importAttendanceCsv()">Import</button></div>`);
+}
+async function importAttendanceCsv() {
+  const file = el('attImportFile')?.files?.[0];
+  if (!file) { toast('Choose a CSV file.', 'err'); return; }
+  const btn = el('attImportBtn'); btnLoading(btn, true, 'Importing...');
+  try {
+    const rows = parseCsv(await file.text());
+    const data = await api('import-attendance', { body: { rows } });
+    toast(`Import done: ${data.added} rows, ${data.skipped} skipped.`);
+    closeModal(); refreshAttendance();
+  } catch (err) { toast(err.message, 'err'); btnLoading(btn, false); }
+}

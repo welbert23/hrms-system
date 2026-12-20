@@ -26,6 +26,7 @@ async function renderArchive() {
         <div><h3>Data archive</h3><p>Export or permanently purge historical records by date range</p></div>
         <div class="card-actions">
           <button class="btn ghost sm" onclick="exportArchive()">Export selected CSV</button>
+          <button class="btn ghost sm" onclick="downloadBackupJson()">Backup JSON</button>
           <button class="btn danger" onclick="openArchivePurge()">Purge selected</button>
         </div>
       </div>
@@ -192,4 +193,17 @@ async function runArchivePurge() {
     if (result) result.textContent = `Purged ${total.toLocaleString()} record(s).`;
     loadArchive();
   } catch (err) { toast(err.message, 'err'); btnLoading(button, false); }
+}
+
+async function downloadBackupJson() {
+  try {
+    const data = await api('backup-export');
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `hrms-backup-${todayISO()}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    toast('Backup JSON downloaded.');
+  } catch (err) { toast(err.message, 'err'); }
 }

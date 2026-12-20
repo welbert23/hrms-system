@@ -10,7 +10,7 @@ const state = {
   session: null,
   permissions: [],
   settings: {},
-  lookups: { departments: [], positions: [], branches: [], employees: [], leave_types: [], roles: [] },
+  lookups: { departments: [], positions: [], branches: [], employees: [], leave_types: [], shifts: [], roles: [] },
 };
 
 /* ---------------------------------------------------------- selectors */
@@ -202,7 +202,7 @@ function runConfirm() {
 
 /* ------------------------------------------------------------- badges */
 const STATUS_MAP = {
-  Active: 'green', 'On Leave': 'amber', Resigned: 'gray', Terminated: 'red', Inactive: 'gray',
+  Active: 'green', 'On Leave': 'amber', Resigned: 'gray', Terminated: 'red', Inactive: 'gray', Archived: 'gray',
   Present: 'green', Late: 'amber', Absent: 'red', 'Half Day': 'blue', Leave: 'purple', Holiday: 'gray',
   Pending: 'amber', Approved: 'green', Rejected: 'red', Cancelled: 'gray',
   Draft: 'gray', Processed: 'blue', Released: 'green',
@@ -407,6 +407,7 @@ async function loadLookups(force = false) {
     branches: data.branches || [],
     employees: data.employees || [],
     leave_types: data.leave_types || [],
+    shifts: data.shifts || [],
     roles: data.roles || [],
   };
   return state.lookups;
@@ -441,6 +442,42 @@ function leaveTypeOptions(allLabel = '') {
   const items = state.lookups.leave_types.map(t => ({ value: t.id, label: t.name }));
   if (allLabel) items.unshift({ value: '', label: allLabel });
   return items;
+}
+function shiftOptions(allLabel = '') {
+  const items = state.lookups.shifts.map(s => ({
+    value: s.id,
+    label: s.time_in && s.time_out ? `${s.name} (${s.time_in}-${s.time_out})` : s.name,
+  }));
+  if (allLabel) items.unshift({ value: '', label: allLabel });
+  return items;
+}
+function userOptions(users = [], allLabel = '') {
+  const items = users.map(u => ({
+    value: u.id,
+    label: `${u.name || u.username}${u.employee ? ' · ' + u.employee : ''}`,
+  }));
+  if (allLabel) items.unshift({ value: '', label: allLabel });
+  return items;
+}
+function parseCsv(text) {
+  const rows = [];
+  let row = [], field = '', quoted = false;
+  const src = String(text || '').replace(/^\uFEFF/, '');
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (quoted) {
+      if (ch === '"' && src[i + 1] === '"') { field += '"'; i++; }
+      else if (ch === '"') quoted = false;
+      else field += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ',') { row.push(field); field = ''; }
+    else if (ch === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
+    else if (ch !== '\r') field += ch;
+  }
+  if (field !== '' || row.length) { row.push(field); rows.push(row); }
+  const headers = (rows.shift() || []).map(h => h.trim().toLowerCase().replace(/\s+/g, '_'));
+  return rows.filter(r => r.some(c => String(c).trim() !== ''))
+    .map(r => Object.fromEntries(headers.map((h, i) => [h, String(r[i] ?? '').trim()])));
 }
 
 /* --------------------------------------------------------------- misc */
