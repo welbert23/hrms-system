@@ -1713,7 +1713,52 @@ switch ($action) {
                 $monthlyRate = $dailyRateSetting > 0
                     ? $dailyRateSetting * 30
                     : (float)$emp['basic_salary'];
-                $basic = round($monthlyRate * $factor, 2);
+
+                // Attendance-based pay: scheduled Mon-Fri workdays in period (excluding holidays).
+                // If attendance exists for the period, deduct explicit Absent/Half Day records and
+                // auto-compute OT from net worked minutes beyond 8 hours/day.
+                $holStmt = $pdo->prepare("SELECT holiday_date FROM holidays WHERE holiday_date BETWEEN ? AND ?");
+                $holStmt->execute([$period['start_date'], $period['end_date']]);
+                $holidaySet = [];
+                foreach ($holStmt->fetchAll(PDO::FETCH_COLUMN) as $hd) $holidaySet[(string)$hd] = true;
+                $scheduledDays = 0;
+                $dCur = new DateTimeImmutable($period['start_date']);
+                $dEndP = new DateTimeImmutable($period['end_date']);
+                while ($dCur <= $dEndP) {
+                    $dow = (int)$dCur->format('N'); // 6 Sat 7 Sun
+                    $ymd = $dCur->format('Y-m-d');
+                    if ($dow < 6 && empty($holidaySet[$ymd])) $scheduledDays++;
+                    $dCur = $dCur->modify('+1 day');
+                }
+                $attStmt = $pdo->prepare("SELECT work_date, status, time_in, lunch_out, lunch_in, coffee_out, coffee_in, time_out
+                                          FROM attendance WHERE employee_id = ? AND work_date BETWEEN ? AND ?");
+                $attStmt->execute([$emp['id'], $period['start_date'], $period['end_date']]);
+                $attRows = $attStmt->fetchAll();
+                $absentDays = 0.0; $autoOtMinutes = 0; $hasAttendance = count($attRows) > 0;
+                foreach ($attRows as $ar) {
+                    $st = (string)($ar['status'] ?? '');
+                    $wd = (string)($ar['work_date'] ?? '');
+                    $dow = $wd ? (int)(new DateTimeImmutable($wd))->format('N') : 0;
+                    $isWorkday = $wd !== '' && $dow < 6 && empty($holidaySet[$wd]);
+                    if ($isWorkday && $st === 'Absent') $absentDays += 1.0;
+                    if ($isWorkday && $st === 'Half Day') $absentDays += 0.5;
+                    if (in_array($st, ['Present','Late','Half Day'], true) && !empty($ar['time_in']) && !empty($ar['time_out'])) {
+                        $workedMin = attendance_minutes($ar['time_in'], $ar['time_out']);
+                        $breakMin = (int)(attendance_minutes($ar['lunch_out'] ?? null, $ar['lunch_in'] ?? null) ?? 0)
+                                  + (int)(attendance_minutes($ar['coffee_out'] ?? null, $ar['coffee_in'] ?? null) ?? 0);
+                        if ($workedMin !== null) {
+                            $netMin = max(0, $workedMin - $breakMin);
+                            $autoOtMinutes += max(0, $netMin - 480); // over 8 hrs
+                        }
+                    }
+                }
+                $dailyRate = $dailyRateSetting > 0 ? $dailyRateSetting : ($monthlyRate / 26);
+                if ($hasAttendance && $scheduledDays > 0) {
+                    $payableDays = max(0, $scheduledDays - $absentDays);
+                    $basic = round($dailyRate * $payableDays, 2);
+                } else {
+                    $basic = round($monthlyRate * $factor, 2);
+                }
 
                 $stmt = $pdo->prepare('SELECT allowances, overtime_pay, ot_hours, other_deductions FROM payslips WHERE period_id = ? AND employee_id = ?');
                 $stmt->execute([$periodId, $emp['id']]);
@@ -1721,11 +1766,14 @@ switch ($action) {
 
                 $allowances = round((float)$existing['allowances'], 2);
                 $otHours = round((float)$existing['ot_hours'], 2);
+                // Auto-fill OT hours from attendance when attendance exists and OT not manually set.
+                if ($hasAttendance && $otHours <= 0 && $autoOtMinutes > 0) {
+                    $otHours = round($autoOtMinutes / 60, 2);
+                }
                 $overtime = ($otHours > 0 && $otRatePerHour > 0)
                     ? round($otHours * $otRatePerHour, 2)
                     : round((float)$existing['overtime_pay'], 2);
                 $other = round((float)$existing['other_deductions'], 2);
-
                 // Auto components/loans (recomputed each run; manual allowances/other remain editable).
                 $compStmt = $pdo->prepare("SELECT c.kind, ec.amount FROM employee_components ec JOIN salary_components c ON c.id = ec.component_id WHERE ec.employee_id = ? AND c.active = 1");
                 $compStmt->execute([$emp['id']]);
