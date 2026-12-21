@@ -349,11 +349,11 @@ async function loadEmployeeDocuments(employeeId) {
   try {
     const data = await api('documents', { query: { employee_id: employeeId } });
     if (!data.rows.length) { box.innerHTML = '<div class="muted tiny">No documents uploaded.</div>'; return; }
-    box.innerHTML = `<table class="table"><thead><tr><th>Type</th><th>Title</th><th>No.</th><th>Expiry</th><th class="actions"></th></tr></thead><tbody>
+    box.innerHTML = `<table class="table"><thead><tr><th>Type</th><th>Title</th><th class="right">No.</th><th>Expiry</th><th class="actions"></th></tr></thead><tbody>
       ${data.rows.map(d => `<tr>
         <td>${esc(d.doc_type || '-')}</td>
         <td>${esc(d.title)}${d.file_name ? `<div class="cell-sub">${esc(d.file_name)}</div>` : ''}</td>
-        <td class="mono">${esc(d.doc_number || '-')}</td>
+        <td class="right mono">${esc(d.doc_number || '-')}</td>
         <td>${fmtDate(d.expiry_date)}</td>
         <td class="actions"><div class="row-actions">
           ${d.has_file ? `<button class="btn ghost xs" onclick="downloadDocument('${d.id}')">Download</button>` : ''}

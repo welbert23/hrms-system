@@ -282,10 +282,11 @@ if ($action === 'loan-delete') {
 /* ---------------------------------------------------------- 13th month pay */
 if ($action === 'thirteenth-month') {
     require_auth('payroll.view');
-    $year = (int)($_GET['year'] ?? date('Y'));
+    $year = max(2000, min(2100, (int)($_GET['year'] ?? date('Y'))));
+    $branch = trim((string)($_GET['branch_id'] ?? ''));
     $sql = "SELECT e.id, e.emp_code, CONCAT(e.first_name,' ',e.last_name) AS name, b.name AS branch,
-                   COALESCE(SUM(ps.basic_pay),0) AS basic_total,
-                   COALESCE(SUM(ps.basic_pay),0) / 12 AS thirteenth
+                   COALESCE(SUM(CASE WHEN pp.id IS NOT NULL THEN ps.basic_pay ELSE 0 END),0) AS basic_total,
+                   ROUND(COALESCE(SUM(CASE WHEN pp.id IS NOT NULL THEN ps.basic_pay ELSE 0 END),0) / 12, 2) AS thirteenth
             FROM employees e
             LEFT JOIN branches b ON b.id = e.branch_id
             LEFT JOIN payslips ps ON ps.employee_id = e.id

@@ -77,9 +77,9 @@ async function loadLeavePane() {
         <tbody>${data.rows.map(t => `
           <tr>
             <td><div class="cell-main">${esc(t.name)}</div></td>
-            <td>${t.days_per_year || 'Unlimited'}</td>
+            <td class="right mono">${t.days_per_year || 'Unlimited'}</td>
             <td>${boolBadge(t.paid)}</td>
-            <td><span class="badge blue plain">${t.requests}</span></td>
+            <td class="right mono">${t.requests}</td>
             <td>${hasPermission('leave.manage') ? `<div class="row-actions">
               <button class="btn soft xs" onclick="openLeaveTypeForm('${t.id}')">Edit</button>
               <button class="btn ghost xs" style="color:#dc2626" onclick="deleteLeaveType('${t.id}','${attr(t.name)}')">Delete</button>

@@ -94,7 +94,7 @@ async function renderAttendance() {
           <thead><tr>
             <th>Employee</th><th>Date</th><th>In</th><th>L out</th><th>L in</th>
             <th>C out</th><th>C in</th><th>Out</th>
-            <th>Lunch</th><th>Coffee</th><th>Net</th>
+            <th class="right">Lunch</th><th class="right">Coffee</th><th class="right">Net</th>
             <th>Status</th><th>Note</th><th class="actions"></th>
           </tr></thead>
           <tbody id="attRows"><tr><td colspan="14"><div class="table-empty">Loading...</div></td></tr></tbody>
@@ -125,9 +125,9 @@ async function refreshAttendance() {
         <td class="mono">${esc(a.coffee_out_hms || '\u2014')}</td>
         <td class="mono">${esc(a.coffee_in_hms || '\u2014')}</td>
         <td class="mono">${esc(a.time_out_hms || '\u2014')}</td>
-        <td class="mono">${fmtDur(a.lunch_minutes)}</td>
-        <td class="mono">${fmtDur(a.coffee_minutes)}</td>
-        <td class="mono">${fmtDur(a.net_minutes)}</td>
+        <td class="right mono">${fmtDur(a.lunch_minutes)}</td>
+        <td class="right mono">${fmtDur(a.coffee_minutes)}</td>
+        <td class="right mono">${fmtDur(a.net_minutes)}</td>
         <td>${statusBadge(a.status)} ${attStateBadge(a.state)}</td>
         <td class="muted">${esc(a.note || '\u2014')}</td>
         <td>${hasPermission('attendance.manage') ? `<div class="row-actions">
