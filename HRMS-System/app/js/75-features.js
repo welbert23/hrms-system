@@ -54,6 +54,16 @@ async function loadFeatureTab() {
 /* ------------------------------------------------ holidays & shifts */
 async function renderHolidaysTab(box) {
   const [h, s] = await Promise.all([api('holidays', { query: { year: featureState.year } }), api('shifts')]);
+  // Auto-load PH holidays once per selected year when empty.
+  if (hasPermission('departments.manage') && (!h.rows || !h.rows.length)) {
+    featureState._phAuto = featureState._phAuto || {};
+    const y = String(featureState.year || new Date().getFullYear());
+    if (!featureState._phAuto[y]) {
+      featureState._phAuto[y] = true;
+      box.innerHTML = '<div class="card-empty">Loading PH holidays for ' + esc(y) + '...</div>';
+      try { await loadPhHolidays({ auto: true, year: Number(y) }); return; } catch (e) { /* show manual view below */ }
+    }
+  }
   box.innerHTML = `
     <div class="split-grid">
       <div>
@@ -96,37 +106,33 @@ async function saveHoliday() {
   const btn = el('holSaveBtn'); btnLoading(btn,true);
   try { await api('holiday-save',{body:v}); toast('Holiday saved.'); closeModal(); renderFeatures(); } catch(e){ toast(e.message,'err'); btnLoading(btn,false);} }
 async function deleteHoliday(id){ if(!confirmAction('Delete this holiday?', async()=>{ try{await api('holiday-delete',{body:{id}}); toast('Holiday deleted.'); renderFeatures();}catch(e){toast(e.message,'err');}}, {danger:true,yes:'Delete'})) return; }
-async function loadPhHolidays() {
-  const year = Number(featureState.year || new Date().getFullYear());
+async function loadPhHolidays(opts) {
+  opts = opts || {};
+  const year = Number(opts.year || featureState.year || new Date().getFullYear());
   if (!hasPermission('departments.manage')) return;
-  if (!confirm('Load Philippine public holidays for ' + year + '? Existing dates will be updated (name/type).')) return;
+  if (!opts.auto && !confirm('Load Philippine public holidays for ' + year + '? Existing same-date holidays will be updated.')) return;
   const btn = el('loadPhHolidaysBtn');
   if (btn) btnLoading(btn, true, 'Loading...');
   try {
     const res = await fetch('https://date.nager.at/api/v3/PublicHolidays/' + year + '/PH');
-    if (!res.ok) throw new Error('Could not fetch PH holiday calendar (internet/CORS).');
+    if (!res.ok) throw new Error('Could not fetch PH holiday calendar.');
     const list = await res.json();
     const rows = (Array.isArray(list) ? list : []).map(function (h) {
       const name = h.localName || h.name || 'Holiday';
-      const types = Array.isArray(h.types) ? h.types.join(' ') : String(h.types || '');
-      const isSpecial = /special|observance/i.test(name) || /optional/i.test(types);
-      return {
-        date: h.date,
-        name: name,
-        kind: isSpecial ? 'Special Non-Working' : 'Regular Holiday',
-        recurring: false
-      };
+      const n = String(name).toLowerCase();
+      const isSpecial = /eve|special|additional|black saturday/.test(n);
+      return { date: h.date, name: name, kind: isSpecial ? 'Special Non-Working' : 'Regular Holiday', recurring: false };
     }).filter(function (r) { return r.date && r.name; });
     if (!rows.length) throw new Error('No holidays returned for ' + year + '.');
     const data = await api('holiday-import', { body: { rows: rows } });
     toast('Loaded ' + (data.added || rows.length) + ' PH holidays for ' + year + '.');
-    renderFeatures();
+    await renderFeatures();
   } catch (err) {
-    toast(err.message || 'Failed to load holidays.', 'err');
+    toast((opts.auto ? 'Auto-load failed: ' : '') + (err.message || 'Failed to load holidays.'), 'err');
     if (btn) btnLoading(btn, false, 'Load PH holidays');
+    if (opts.auto) throw err;
   }
 }
-
 function openShiftForm(row={}) {
   const r = row || {};
   openModal(`<div class="modal-head"><div><h3>${r.id?'Edit shift':'Add shift'}</h3></div><button class="modal-close" onclick="closeModal()"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
