@@ -117,7 +117,7 @@ function filterLeaveRows() {
         <div><div class="pname">${esc(l.employee)}</div><div class="pmeta">${esc(l.emp_code)}${l.department ? ' \u00B7 ' + esc(l.department) : ''}</div></div></div></td>
       <td>${esc(l.leave_type)} ${l.paid ? '' : '<span class="badge gray plain" style="margin-left:4px">Unpaid</span>'}</td>
       <td class="nowrap">${fmtDateShort(l.start_date)} – ${fmtDateShort(l.end_date)}<div class="cell-sub">${fmtDate(l.start_date)}</div></td>
-      <td>${Number(l.days)}</td>
+      <td class="right mono">${Number(l.days)}</td>
       <td class="muted" style="max-width:260px">${esc(l.reason || '\u2014')}</td>
       <td>${statusBadge(l.status)}${l.decided_by_name ? `<div class="cell-sub">by ${esc(l.decided_by_name)}</div>` : ''}</td>
       <td class="actions"><div class="row-actions">
@@ -281,7 +281,7 @@ async function showLeaveBalances() {
       <div class="modal-head"><div><h3>Leave balances (${year})</h3><p>Used/pending/remaining per employee and leave type. Includes adjustments; holidays excluded when configured.</p></div>
         <button class="modal-close" onclick="closeModal()"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <div class="modal-body"><div class="table-wrap"><table class="table"><thead><tr><th>Employee</th><th>Type</th><th class="right">Allowed</th><th class="right">Used</th><th class="right">Pending</th><th class="right">Remaining</th></tr></thead><tbody>
-        ${rows.length ? rows.map(r => `<tr><td>${esc(r.employee)}</td><td>${esc(r.leave_type)}</td><td class="right">${Number(r.days_per_year||0)+Number(r.adjusted_days||0)}</td><td class="right">${Number(r.used_days||0)}</td><td class="right">${Number(r.pending_days||0)}</td><td class="right"><b>${Number(r.remaining_days||0)}</b></td></tr>`).join('') : '<tr><td colspan="6"><div class="table-empty">No balance data.</div></td></tr>'}
+        ${rows.length ? rows.map(r => `<tr><td>${esc(r.employee)}</td><td>${esc(r.leave_type)}</td><td class="right mono">${Number(r.days_per_year||0)+Number(r.adjusted_days||0)}</td><td class="right mono">${Number(r.used_days||0)}</td><td class="right mono">${Number(r.pending_days||0)}</td><td class="right mono"><b>${Number(r.remaining_days||0)}</b></td></tr>`).join('') : '<tr><td colspan="6"><div class="table-empty">No balance data.</div></td></tr>'}
       </tbody></table></div></div>
       <div class="modal-foot"><button class="btn ghost" onclick="closeModal()">Close</button></div>`, { wide: true });
   } catch (err) { toast(err.message, 'err'); }

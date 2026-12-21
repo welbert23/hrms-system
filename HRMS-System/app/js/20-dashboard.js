@@ -147,7 +147,7 @@ async function renderDashboard() {
               <td><div class="person">${avatarHtml(l.employee, 'sm')}<div><div class="pname">${esc(l.employee)}</div><div class="pmeta">${esc(l.emp_code)}</div></div></div></td>
               <td>${esc(l.leave_type)}</td>
               <td class="nowrap">${fmtDateShort(l.start_date)} – ${fmtDateShort(l.end_date)}</td>
-              <td>${Number(l.days)}</td>
+              <td class="right mono">${Number(l.days)}</td>
               <td class="right">${hasPermission('leave.approve')
                 ? `<div class="row-actions">
                      <button class="btn sm" onclick="decideLeave('${l.id}','Approved')">Approve</button>
