@@ -46,9 +46,9 @@ async function loadOrgPane() {
           <tr>
             <td><div class="cell-main">${esc(b.name)}</div></td>
             <td>${b.code ? `<span class="code-tag">${esc(b.code)}</span>` : '<span class="muted">\u00B7</span>'}</td>
-            <td><span class="count-num">${b.employees}</span></td>
+            <td class="right mono"><span class="count-num">${b.employees}</span></td>
             <td class="muted" style="max-width:360px">${esc(b.address || '\u2014')}</td>
-            <td>${canManageOrg() ? `<div class="row-actions">
+            <td class="actions">${canManageOrg() ? `<div class="row-actions">
               <button class="btn soft xs" onclick="openBranchForm('${b.id}')">Edit</button>
               <button class="btn ghost xs" style="color:#dc2626" onclick="deleteBranch('${b.id}','${attr(b.name)}')">Delete</button>
             </div>` : ''}</td>
@@ -64,10 +64,10 @@ async function loadOrgPane() {
           <tr>
             <td><div class="cell-main">${esc(d.name)}</div></td>
             <td>${d.manager ? `<span class="cell-main">${esc(d.manager)}</span>` : '<span class="muted">\u00B7</span>'}</td>
-            <td><span class="count-num">${d.employees}</span></td>
-            <td><span class="count-num">${d.positions}</span></td>
+            <td class="right mono"><span class="count-num">${d.employees}</span></td>
+            <td class="right mono"><span class="count-num">${d.positions}</span></td>
             <td class="muted" style="max-width:320px">${esc(d.description || '\u2014')}</td>
-            <td>${canManageOrg() ? `<div class="row-actions">
+            <td class="actions">${canManageOrg() ? `<div class="row-actions">
               <button class="btn soft xs" onclick="openDepartmentForm('${d.id}')">Edit</button>
               <button class="btn ghost xs" style="color:#dc2626" onclick="deleteDepartment('${d.id}','${attr(d.name)}')">Delete</button>
             </div>` : ''}</td>
@@ -83,9 +83,9 @@ async function loadOrgPane() {
           <tr>
             <td><div class="cell-main">${esc(p.title)}</div></td>
             <td>${esc(p.department || '\u2014')}</td>
-            <td><span class="count-num">${p.employees}</span></td>
+            <td class="right mono"><span class="count-num">${p.employees}</span></td>
             <td class="muted" style="max-width:360px">${esc(p.description || '\u2014')}</td>
-            <td>${canManageOrg() ? `<div class="row-actions">
+            <td class="actions">${canManageOrg() ? `<div class="row-actions">
               <button class="btn soft xs" onclick="openPositionForm('${p.id}')">Edit</button>
               <button class="btn ghost xs" style="color:#dc2626" onclick="deletePosition('${p.id}','${attr(p.title)}')">Delete</button>
             </div>` : ''}</td>
