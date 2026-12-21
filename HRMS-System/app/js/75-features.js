@@ -76,7 +76,7 @@ async function renderHolidaysTab(box) {
         </div>
         <div class="table-wrap"><table class="table"><thead><tr><th>Name</th><th>Time</th><th>Grace</th><th class="actions"></th></tr></thead><tbody>
           ${s.rows.length ? s.rows.map(r => `<tr><td>${esc(r.name)}</td><td class="mono">${esc(r.time_in)}-${esc(r.time_out)}</td><td>${esc(r.grace_minutes||0)} min</td>
-            <td><div class="row-actions">${hasPermission('departments.manage') ? `<button class="btn ghost xs" onclick='openShiftForm(${JSON.stringify(r)})'>Edit</button><button class="btn ghost xs" onclick="deleteShift('${r.id}')">Delete</button>` : ''}</div></td></tr>`).join('') : '<tr><td colspan="4"><div class="table-empty">No shifts yet.</div></td></tr>'}
+            <td class="actions"><div class="row-actions">${hasPermission('departments.manage') ? `<button class="btn ghost xs" onclick='openShiftForm(${JSON.stringify(r)})'>Edit</button><button class="btn ghost xs" onclick="deleteShift('${r.id}')">Delete</button>` : ''}</div></td></tr>`).join('') : '<tr><td colspan="4"><div class="table-empty">No shifts yet.</div></td></tr>'}
         </tbody></table></div>
       </div>
     </div>`;
@@ -96,6 +96,36 @@ async function saveHoliday() {
   const btn = el('holSaveBtn'); btnLoading(btn,true);
   try { await api('holiday-save',{body:v}); toast('Holiday saved.'); closeModal(); renderFeatures(); } catch(e){ toast(e.message,'err'); btnLoading(btn,false);} }
 async function deleteHoliday(id){ if(!confirmAction('Delete this holiday?', async()=>{ try{await api('holiday-delete',{body:{id}}); toast('Holiday deleted.'); renderFeatures();}catch(e){toast(e.message,'err');}}, {danger:true,yes:'Delete'})) return; }
+async function loadPhHolidays() {
+  const year = Number(featureState.year || new Date().getFullYear());
+  if (!hasPermission('departments.manage')) return;
+  if (!confirm('Load Philippine public holidays for ' + year + '? Existing dates will be updated (name/type).')) return;
+  const btn = el('loadPhHolidaysBtn');
+  if (btn) btnLoading(btn, true, 'Loading...');
+  try {
+    const res = await fetch('https://date.nager.at/api/v3/PublicHolidays/' + year + '/PH');
+    if (!res.ok) throw new Error('Could not fetch PH holiday calendar (internet/CORS).');
+    const list = await res.json();
+    const rows = (Array.isArray(list) ? list : []).map(function (h) {
+      const name = h.localName || h.name || 'Holiday';
+      const types = Array.isArray(h.types) ? h.types.join(' ') : String(h.types || '');
+      const isSpecial = /special|observance/i.test(name) || /optional/i.test(types);
+      return {
+        date: h.date,
+        name: name,
+        kind: isSpecial ? 'Special Non-Working' : 'Regular Holiday',
+        recurring: false
+      };
+    }).filter(function (r) { return r.date && r.name; });
+    if (!rows.length) throw new Error('No holidays returned for ' + year + '.');
+    const data = await api('holiday-import', { body: { rows: rows } });
+    toast('Loaded ' + (data.added || rows.length) + ' PH holidays for ' + year + '.');
+    renderFeatures();
+  } catch (err) {
+    toast(err.message || 'Failed to load holidays.', 'err');
+    if (btn) btnLoading(btn, false, 'Load PH holidays');
+  }
+}
 
 function openShiftForm(row={}) {
   const r = row || {};
@@ -124,7 +154,7 @@ async function renderComponentsTab(box) {
     </div>
     <div class="table-wrap"><table class="table"><thead><tr><th>Name</th><th>Kind</th><th class="right">Default</th><th>Active</th><th class="actions"></th></tr></thead><tbody>
       ${data.rows.length ? data.rows.map(r => `<tr><td>${esc(r.name)}</td><td>${statusBadge(r.kind==='earning'?'Approved':'Pending')}</td><td class="right mono">${money(r.default_amount)}</td><td>${r.active?statusBadge('Active'):statusBadge('Inactive')}</td>
-        <td><div class="row-actions">${hasPermission('payroll.manage') ? `<button class="btn ghost xs" onclick='openComponentForm(${JSON.stringify(r)})'>Edit</button><button class="btn ghost xs" onclick="deleteComponent('${r.id}')">Delete</button>`:''}
+        <td class="actions"><div class="row-actions">${hasPermission('payroll.manage') ? `<button class="btn ghost xs" onclick='openComponentForm(${JSON.stringify(r)})'>Edit</button><button class="btn ghost xs" onclick="deleteComponent('${r.id}')">Delete</button>`:''}
         <button class="btn ghost xs" onclick="openAssignComponent('${r.id}','${attr(r.name)}','${r.kind}','${r.default_amount}')">Assign</button></div></td></tr>`).join('') : '<tr><td colspan="5"><div class="table-empty">No components yet.</div></td></tr>'}
     </tbody></table></div>`;
 }
@@ -155,7 +185,7 @@ async function renderLoansTab(box) {
     </div>
     <div class="table-wrap"><table class="table"><thead><tr><th>Employee</th><th>Type</th><th class="right">Principal</th><th class="right">Remaining</th><th>Status</th><th class="actions"></th></tr></thead><tbody>
       ${data.rows.length ? data.rows.map(r => `<tr><td><div class="cell-main">${esc(r.first_name)} ${esc(r.last_name)}</div><div class="cell-sub">${esc(r.emp_code)}</div></td><td>${esc(r.kind)}</td><td class="right mono">${money(r.principal)}</td><td class="right mono">${money(r.remaining)}</td><td>${statusBadge(r.status)}</td>
-        <td><div class="row-actions">${hasPermission('payroll.manage') ? `<button class="btn ghost xs" onclick="openLoanPayment('${r.id}','${attr(r.first_name+' '+r.last_name)}')">Payment</button><button class="btn ghost xs" onclick='openLoanForm(${JSON.stringify(r)})'>Edit</button><button class="btn ghost xs" onclick="deleteLoan('${r.id}')">Delete</button>`:''}</div></td></tr>`).join('') : '<tr><td colspan="6"><div class="table-empty">No loans/advances.</div></td></tr>'}
+        <td class="actions"><div class="row-actions">${hasPermission('payroll.manage') ? `<button class="btn ghost xs" onclick="openLoanPayment('${r.id}','${attr(r.first_name+' '+r.last_name)}')">Payment</button><button class="btn ghost xs" onclick='openLoanForm(${JSON.stringify(r)})'>Edit</button><button class="btn ghost xs" onclick="deleteLoan('${r.id}')">Delete</button>`:''}</div></td></tr>`).join('') : '<tr><td colspan="6"><div class="table-empty">No loans/advances.</div></td></tr>'}
     </tbody></table></div>`;
 }
 function openLoanForm(row={}){ const r=row||{}; openModal(`<div class="modal-head"><div><h3>${r.id?'Edit':'Add'} loan / advance</h3></div><button class="modal-close" onclick="closeModal()"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -204,13 +234,13 @@ async function renderRecruitmentTab(box) {
       <div>
         <div class="feature-head"><div><b>Job openings</b></div>${hasPermission('employees.edit')?`<button class="btn soft xs" onclick="openJobForm()">Add job</button>`:''}</div>
         <div class="table-wrap"><table class="table"><thead><tr><th>Title</th><th>Status</th><th class="right">Applicants</th><th class="actions"></th></tr></thead><tbody>
-          ${d.jobs.length?d.jobs.map(j=>`<tr><td><div class="cell-main">${esc(j.title)}</div><div class="cell-sub">${esc(j.department||'-')} ${j.branch? '· '+esc(j.branch):''}</div></td><td>${statusBadge(j.status)}</td><td class="right mono">${j.applicants||0}</td><td><div class="row-actions">${hasPermission('employees.edit')?`<button class="btn ghost xs" onclick='openJobForm(${JSON.stringify(j)})'>Edit</button><button class="btn ghost xs" onclick="deleteJob('${j.id}')">Delete</button>`:''}</div></td></tr>`).join(''):'<tr><td colspan="4"><div class="table-empty">No job openings.</div></td></tr>'}
+          ${d.jobs.length?d.jobs.map(j=>`<tr><td><div class="cell-main">${esc(j.title)}</div><div class="cell-sub">${esc(j.department||'-')} ${j.branch? '· '+esc(j.branch):''}</div></td><td>${statusBadge(j.status)}</td><td class="right mono">${j.applicants||0}</td><td class="actions"><div class="row-actions">${hasPermission('employees.edit')?`<button class="btn ghost xs" onclick='openJobForm(${JSON.stringify(j)})'>Edit</button><button class="btn ghost xs" onclick="deleteJob('${j.id}')">Delete</button>`:''}</div></td></tr>`).join(''):'<tr><td colspan="4"><div class="table-empty">No job openings.</div></td></tr>'}
         </tbody></table></div>
       </div>
       <div>
         <div class="feature-head"><div><b>Candidates</b></div>${hasPermission('employees.edit')?`<button class="btn soft xs" onclick="openCandidateForm()">Add candidate</button>`:''}</div>
         <div class="table-wrap"><table class="table"><thead><tr><th>Name</th><th>Job</th><th>Stage</th><th class="actions"></th></tr></thead><tbody>
-          ${d.candidates.length?d.candidates.map(c=>`<tr><td><div class="cell-main">${esc(c.name)}</div><div class="cell-sub">${esc(c.email||c.phone||'-')}</div></td><td>${esc(c.job_title||'-')}</td><td>${statusBadge(c.stage)}</td><td><div class="row-actions">${hasPermission('employees.edit')?`<button class="btn ghost xs" onclick='openCandidateForm(${JSON.stringify(c)})'>Edit</button><button class="btn ghost xs" onclick="quickCandidateStage('${c.id}')">Stage</button><button class="btn ghost xs" onclick="deleteCandidate('${c.id}')">Delete</button>`:''}</div></td></tr>`).join(''):'<tr><td colspan="4"><div class="table-empty">No candidates.</div></td></tr>'}
+          ${d.candidates.length?d.candidates.map(c=>`<tr><td><div class="cell-main">${esc(c.name)}</div><div class="cell-sub">${esc(c.email||c.phone||'-')}</div></td><td>${esc(c.job_title||'-')}</td><td>${statusBadge(c.stage)}</td><td class="actions"><div class="row-actions">${hasPermission('employees.edit')?`<button class="btn ghost xs" onclick='openCandidateForm(${JSON.stringify(c)})'>Edit</button><button class="btn ghost xs" onclick="quickCandidateStage('${c.id}')">Stage</button><button class="btn ghost xs" onclick="deleteCandidate('${c.id}')">Delete</button>`:''}</div></td></tr>`).join(''):'<tr><td colspan="4"><div class="table-empty">No candidates.</div></td></tr>'}
         </tbody></table></div>
       </div>
     </div>`;
@@ -255,8 +285,8 @@ async function toggleOnboarding(id){ try{await api('onboarding-toggle',{body:{id
 /* ------------------------------------------------ performance */
 async function renderPerformanceTab(box){ const d=await api('performance'); box.innerHTML = `
   <div class="feature-head"><div><b>Performance reviews</b></div>${hasPermission('employees.edit')?`<button class="btn soft xs" onclick="openPerformanceForm()">Add review</button>`:''}</div>
-  <div class="table-wrap"><table class="table"><thead><tr><th>Employee</th><th>Period</th><th>Score</th><th>Status</th><th class="actions"></th></tr></thead><tbody>
-    ${d.rows.length?d.rows.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.period)}</td><td>${esc(r.score)}</td><td>${statusBadge(r.status)}</td><td><div class="row-actions">${hasPermission('employees.edit')?`<button class="btn ghost xs" onclick='openPerformanceForm(${JSON.stringify(r)})'>Edit</button><button class="btn ghost xs" onclick="deletePerformance('${r.id}')">Delete</button>`:''}</div></td></tr>`).join(''):'<tr><td colspan="5"><div class="table-empty">No reviews.</div></td></tr>'}
+  <div class="table-wrap"><table class="table"><thead><tr><th>Employee</th><th>Period</th><th class="right">Score</th><th>Status</th><th class="actions"></th></tr></thead><tbody>
+    ${d.rows.length?d.rows.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.period)}</td><td class="right mono">${esc(r.score)}</td><td>${statusBadge(r.status)}</td><td class="actions"><div class="row-actions">${hasPermission('employees.edit')?`<button class="btn ghost xs" onclick='openPerformanceForm(${JSON.stringify(r)})'>Edit</button><button class="btn ghost xs" onclick="deletePerformance('${r.id}')">Delete</button>`:''}</div></td></tr>`).join(''):'<tr><td colspan="5"><div class="table-empty">No reviews.</div></td></tr>'}
   </tbody></table></div>`; }
 function openPerformanceForm(row={}){ const r=row||{}; openModal(`<div class="modal-head"><div><h3>${r.id?'Edit':'Add'} performance review</h3></div><button class="modal-close" onclick="closeModal()"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="modal-body"><div class="form-grid">
